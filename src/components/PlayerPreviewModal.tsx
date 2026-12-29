@@ -370,13 +370,20 @@ export function PlayerPreviewModal({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 flex flex-col bg-[#0e0c0a] text-[#f5ebd6] overflow-hidden"
+      onContextMenu={(e) => e.preventDefault()}
+      style={{
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+        touchAction: 'none',
+      }}
+      className="fixed inset-0 z-50 flex flex-col bg-[#0e0c0a] text-[#f5ebd6] overflow-hidden select-none touch-none"
       role="dialog"
       aria-modal="true"
       aria-label={`${t.playerTitlePrefix} ${game.title}`}
     >
-      {/* Top toolbar (hidden during mobile landscape handheld mode to maximize screen height) */}
-      <div className={`shrink-0 bg-[#181411] ${showLandscapeShell ? 'hidden' : ''}`}>
+      {/* Top toolbar (hidden on mobile handheld — Option A integrates a slim single-row header inside the Game Boy shell) */}
+      <div className={`shrink-0 bg-[#181411] ${useMobileHandheld ? 'hidden' : ''}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -544,7 +551,7 @@ export function PlayerPreviewModal({
                 useDesktopTvFrame
                   ? 'p-5 lg:p-6 bg-[#0e0c0a]'
                   : showPortraitShell
-                    ? 'p-2.5 sm:p-4 bg-[#0e0c0a]'
+                    ? 'p-1.5 bg-[#0e0c0a]'
                     : 'p-0 bg-[#14110f]'
               }`}
               onClick={() => {
@@ -559,11 +566,11 @@ export function PlayerPreviewModal({
                   useDesktopTvFrame
                     ? 'inline-flex flex-col rounded-[20px] border-[5px] border-[#362012] p-3.5 pb-2.5'
                     : showLandscapeShell
-                      ? `grid grid-cols-[minmax(112px,1fr)_minmax(0,2.2fr)_minmax(112px,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 px-3 py-2 ${
+                      ? `grid grid-cols-[minmax(148px,1fr)_minmax(0,2fr)_minmax(148px,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 px-3 py-2 ${
                           isCssRotatedLandscape ? 'z-[60] rounded-none' : 'h-full w-full rounded-none'
                         } ${isCharcoalShell ? 'border-0' : 'border-2 border-[#8c8679]'}`
                       : showPortraitShell
-                        ? `grid grid-cols-2 grid-rows-[auto_1fr_auto] w-full h-full max-w-[430px] rounded-t-[20px] rounded-bl-[20px] rounded-br-[44px] border-2 px-3.5 pt-3 pb-4 ${
+                        ? `grid grid-cols-2 grid-rows-[auto_auto_1fr_auto] w-full h-full max-w-[440px] rounded-t-[20px] rounded-bl-[20px] rounded-br-[44px] border-2 px-3 pt-2.5 pb-4 ${
                             isCharcoalShell ? 'border-[#3a3027]' : 'border-[#8c8679]'
                           }`
                         : 'flex flex-col h-full w-full'
@@ -655,6 +662,91 @@ export function PlayerPreviewModal({
                   </div>
                 )}
 
+                {/* Integrated single-row header for Portrait Game Boy (Option A) */}
+                {showPortraitShell && (
+                  <div className="col-span-2 row-start-1 flex items-center justify-between gap-2 pb-2 px-0.5 select-none">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label={t.playerCloseAria}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                          isCharcoalShell
+                            ? 'border-[#3a3027] bg-[#241e19] text-[#f5ebd6]'
+                            : 'border-[#777166] bg-[#2a282e] text-[#f5ebd6]'
+                        }`}
+                      >
+                        <X className="h-3.5 w-3.5" strokeWidth={2} />
+                      </button>
+                      <span
+                        className={`font-pixel text-[11px] font-bold tracking-wide truncate ${
+                          isCharcoalShell ? 'text-[#f5ebd6]' : 'text-[#2a282e]'
+                        }`}
+                      >
+                        <bdi dir="ltr">{game.title}</bdi>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1 flex-nowrap shrink-0">
+                      <button
+                        type="button"
+                        onClick={toggleShellTheme}
+                        aria-label={t.playerShellToggleTitle}
+                        title={t.playerShellToggleTitle}
+                        className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+                          isCharcoalShell
+                            ? 'border-[#e6a82e]/60 bg-[#e6a82e]/15 text-[#f5c762]'
+                            : 'border-[#777166] bg-[#2a282e] text-[#f5ebd6]'
+                        }`}
+                      >
+                        <Palette className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReloadKey((k) => k + 1)}
+                        aria-label={t.playerRestart}
+                        title={t.playerRestart}
+                        className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+                          isCharcoalShell
+                            ? 'border-[#3a3027] bg-[#241e19] text-[#f5ebd6]'
+                            : 'border-[#777166] bg-[#2a282e] text-[#f5ebd6]'
+                        }`}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenSettings();
+                        }}
+                        aria-label={t.playerControls}
+                        title={t.playerControls}
+                        className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+                          isCharcoalShell
+                            ? 'border-[#3a3027] bg-[#241e19] text-[#f5ebd6]'
+                            : 'border-[#777166] bg-[#2a282e] text-[#f5ebd6]'
+                        }`}
+                      >
+                        <Settings className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        aria-label={fsActive ? t.playerExitFs : t.playerEnterFs}
+                        title={fsActive ? t.playerExitFs : t.playerEnterFs}
+                        className="flex h-7 w-7 items-center justify-center rounded-md bg-[#e54b27] text-[#fff8ea]"
+                      >
+                        {fsActive ? (
+                          <Minimize2 className="h-3.5 w-3.5" strokeWidth={2} />
+                        ) : (
+                          <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Screen Bezel / Front TV face — always stays mounted with the single iframe inside */}
                 <div
                   className={
@@ -663,7 +755,7 @@ export function PlayerPreviewModal({
                       : showLandscapeShell
                         ? 'col-start-2 row-start-2 flex h-full w-full min-h-0 flex-col items-center justify-center rounded-[12px] p-2'
                         : showPortraitShell
-                          ? 'col-span-2 row-start-1 flex flex-col rounded-t-[12px] rounded-bl-[12px] rounded-br-[28px] p-2.5 pt-2'
+                          ? 'col-span-2 row-start-2 flex flex-col rounded-t-[12px] rounded-bl-[12px] rounded-br-[28px] p-2.5 pt-2'
                           : 'flex flex-1 min-h-0 h-full w-full items-stretch'
                   }
                   style={handheldBezelStyle}
@@ -813,20 +905,20 @@ export function PlayerPreviewModal({
                       className={
                         showLandscapeShell
                           ? 'col-start-1 row-start-2 row-span-2 flex flex-col items-center justify-center gap-3'
-                          : 'col-start-1 row-start-2 flex flex-col items-start justify-center gap-3 ps-1'
+                          : 'col-start-1 row-start-3 flex flex-col items-start justify-center gap-3 ps-2'
                       }
                     >
                       {game.system === 'gba' && (
                         <HandheldShoulderButton
                           side="L"
                           theme={shellTheme}
-                          compact={showLandscapeShell}
+                          landscape={showLandscapeShell}
                           onButtonChange={handleHandheldInput}
                         />
                       )}
                       <HandheldDPad
                         theme={shellTheme}
-                        compact={showLandscapeShell}
+                        landscape={showLandscapeShell}
                         cssRotated={isCssRotatedLandscape}
                         onButtonChange={handleHandheldInput}
                       />
@@ -836,21 +928,21 @@ export function PlayerPreviewModal({
                       className={
                         showLandscapeShell
                           ? 'col-start-3 row-start-2 row-span-2 flex flex-col items-center justify-center gap-3'
-                          : 'col-start-2 row-start-2 flex flex-col items-end justify-center gap-3 pe-1'
+                          : 'col-start-2 row-start-3 flex flex-col items-end justify-center gap-3 pe-2'
                       }
                     >
                       {game.system === 'gba' && (
                         <HandheldShoulderButton
                           side="R"
                           theme={shellTheme}
-                          compact={showLandscapeShell}
+                          landscape={showLandscapeShell}
                           onButtonChange={handleHandheldInput}
                         />
                       )}
                       <HandheldActionCluster
                         system={game.system}
                         theme={shellTheme}
-                        compact={showLandscapeShell}
+                        landscape={showLandscapeShell}
                         onButtonChange={handleHandheldInput}
                       />
                     </div>
@@ -859,14 +951,14 @@ export function PlayerPreviewModal({
                       className={
                         showLandscapeShell
                           ? 'col-start-2 row-start-3 flex items-center justify-center pt-1 pb-0.5'
-                          : 'col-span-2 row-start-3 flex items-end justify-between px-2 pt-2'
+                          : 'col-span-2 row-start-4 flex items-end justify-between px-2 pt-2'
                       }
                     >
                       {showPortraitShell && <div className="w-10" aria-hidden="true" />}
                       <HandheldMetaButtons
                         theme={shellTheme}
                         tilted={showPortraitShell}
-                        compact={showLandscapeShell}
+                        landscape={showLandscapeShell}
                         onButtonChange={handleHandheldInput}
                       />
                       {showPortraitShell && (
