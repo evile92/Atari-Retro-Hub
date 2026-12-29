@@ -27,9 +27,21 @@ function loadJson<T>(key: string, fallback: T): T {
   }
 }
 
+function getSystemTheme(): 'dark' | 'light' {
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return 'dark';
+}
+
+function getSavedTheme(): 'dark' | 'light' | null {
+  const saved = loadJson<'dark' | 'light' | null>('atari_hub_theme', null);
+  return saved === 'dark' || saved === 'light' ? saved : null;
+}
+
 export default function App() {
   const [lang, setLang] = useState<Language>(() =>
-    loadJson<Language>('atari_hub_lang', 'ar')
+    loadJson<Language>('atari_hub_lang', 'en')
   );
   const [userGames, setUserGames] = useState<GameItem[]>(() =>
     loadJson<GameItem[]>('atari_hub_user_games', [])
@@ -40,8 +52,11 @@ export default function App() {
   const [recentIds, setRecentIds] = useState<string[]>(() =>
     loadJson<string[]>('atari_hub_recent', [])
   );
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    loadJson<'dark' | 'light'>('atari_hub_theme', 'dark')
+  const [hasCustomTheme, setHasCustomTheme] = useState<boolean>(
+    () => getSavedTheme() !== null
+  );
+  const [theme, setTheme] = useState<'dark' | 'light'>(
+    () => getSavedTheme() ?? getSystemTheme()
   );
   const [scanlines, setScanlines] = useState<boolean>(() =>
     loadJson<boolean>('atari_hub_scanlines', true)
@@ -80,10 +95,29 @@ export default function App() {
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#14110f' : '#f2e8d5');
-    try {
-      window.localStorage.setItem('atari_hub_theme', JSON.stringify(theme));
-    } catch {}
   }, [theme]);
+
+  useEffect(() => {
+    if (hasCustomTheme || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => {
+      setTheme(e.matches ? 'dark' : 'light');
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [hasCustomTheme]);
+
+  const handleSetTheme = (nextTheme: 'dark' | 'light') => {
+    setHasCustomTheme(true);
+    setTheme(nextTheme);
+    try {
+      window.localStorage.setItem('atari_hub_theme', JSON.stringify(nextTheme));
+    } catch {}
+  };
+
+  const handleToggleTheme = () => {
+    handleSetTheme(theme === 'dark' ? 'light' : 'dark');
+  };
 
   useEffect(() => {
     try {
@@ -234,7 +268,7 @@ export default function App() {
           if (activeTab === 'settings' || activeTab === 'home') setActiveTab('games');
         }}
         theme={theme}
-        onToggleTheme={() => setTheme((th) => (th === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={handleToggleTheme}
       />
 
       <div className="flex flex-1 min-h-0">
@@ -254,7 +288,7 @@ export default function App() {
               lang={lang}
               onSetLang={setLang}
               theme={theme}
-              onSetTheme={setTheme}
+              onSetTheme={handleSetTheme}
               scanlines={scanlines}
               onToggleScanlines={() => setScanlines((v) => !v)}
               tvFrame={tvFrame}

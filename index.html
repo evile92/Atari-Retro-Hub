@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ar" dir="rtl" class="dark">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#14110f" />
-    <meta name="description" content="مُشغّل ألعاب الأتاري والفاميكوم الشخصي — واجهة موحّدة وداعمة ليد التحكم." />
+    <meta name="description" content="Personal retro game launcher for NES, GBA, and Atari 2600 with gamepad and touch controls." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Atari Retro Hub" />
@@ -19,6 +19,22 @@
       rel="stylesheet"
     />
     <title>Atari Retro Hub</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('atari_hub_theme');
+          var theme = saved ? JSON.parse(saved) : null;
+          var isDark =
+            theme === 'dark' ||
+            (theme !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isDark ? '#14110f' : '#f2e8d5');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,9 +1,9 @@
 {
   "name": "Atari Retro Hub",
   "short_name": "Atari Retro Hub",
-  "description": "مكتبة ومُشغّل شخصي لألعاب الأتاري والفاميكوم مع دعم يد التحكم.",
-  "lang": "ar",
-  "dir": "rtl",
+  "description": "Personal retro game launcher for NES, GBA, and Atari 2600 with gamepad support.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#14110f",
