@@ -108,6 +108,8 @@ npm run build
 
 ---
 
+<div dir="rtl">
+
 ## العربية
 
 **Atari Retro Hub** هو مُشغّل ألعاب كلاسيكية شخصي (**PWA**) بواجهة عربية (`RTL`) وإنجليزية (`LTR`) مستوحاة من أجهزة **Atari 2600** و**Famicom** وتلفاز الثمانينات (**CRT**)، مصمّم للعمل بسلاسة على الكمبيوتر والهاتف مع دعم مباشر ليد التحكم وأزرار اللمس.
@@ -186,3 +188,5 @@ npm run build
 - **EmulatorJS** (`FCEUmm` / `mGBA` / `Stella 2014`)
 - **JSZip** (استيراد الأرشيفات) + **IndexedDB** (التخزين المحلي)
 - **Native Gamepad API** + **PWA Service Worker**
+
+</div>
