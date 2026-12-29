@@ -18,6 +18,13 @@
 ### NES Gameplay with CRT Frame & Scanlines / اللعب داخل إطار التلفاز الكلاسيكي مع خطوط CRT
 ![NES Gameplay with CRT Frame & Scanlines](docs/screenshots/gameplay-crt.png)
 
+### Mobile Handheld Mode (Portrait & Fullscreen Landscape) / وضع الهاتف المحمول (الوضع العمودي وملء الشاشة الأفقي)
+<p align="center">
+  <img src="docs/screenshots/mobile-portrait.jpg" alt="Mobile Game Boy Portrait Mode" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/mobile-landscape.jpg" alt="Mobile Handheld Fullscreen Landscape Mode" width="560" />
+</p>
+
 ---
 
 ## English
