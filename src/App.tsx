@@ -127,6 +127,7 @@ export default function App() {
       multicart: allLibraryGames.filter((g) => g.isMulticart).length,
       nes: allLibraryGames.filter((g) => g.system === 'nes').length,
       atari2600: allLibraryGames.filter((g) => g.system === 'atari2600').length,
+      gba: allLibraryGames.filter((g) => g.system === 'gba').length,
       favorites: allLibraryGames.filter((g) => favSet.has(g.id)).length,
       recent: allLibraryGames.filter((g) => recSet.has(g.id)).length,
     };
@@ -141,6 +142,7 @@ export default function App() {
       if (activeCategory === 'multicart' && !g.isMulticart) return false;
       if (activeCategory === 'nes' && g.system !== 'nes') return false;
       if (activeCategory === 'atari2600' && g.system !== 'atari2600') return false;
+      if (activeCategory === 'gba' && g.system !== 'gba') return false;
       if (activeCategory === 'favorites' && !favSet.has(g.id)) return false;
       if (activeCategory === 'recent' && !recSet.has(g.id)) return false;
 

@@ -7,6 +7,7 @@ public/roms/
 *.nes
 *.a26
 *.bin
+*.gba
 *.zip
 .DS_Store
 Thumbs.db

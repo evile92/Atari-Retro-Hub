@@ -88,7 +88,9 @@ export function GameCard({
             </div>
           </div>
           <span className="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-pixel text-[9px] font-bold text-[var(--accent-gold)]">
-            <bdi dir="ltr">{game.system === 'nes' ? 'NES' : '2600'}</bdi>
+            <bdi dir="ltr">
+              {game.system === 'nes' ? 'NES' : game.system === 'gba' ? 'GBA' : '2600'}
+            </bdi>
           </span>
         </div>
       </div>

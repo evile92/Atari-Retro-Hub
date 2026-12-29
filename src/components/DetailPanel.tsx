@@ -87,7 +87,13 @@ function DetailPanelContent({
         <div className="border-b border-e border-[var(--border-subtle)] px-3 py-2">
           <dt className="text-[10px] text-[var(--text-muted)]">{t.specSystem}</dt>
           <dd className="mt-0.5 font-display font-semibold text-[var(--text-primary)] truncate">
-            <bdi dir="ltr">{game.system === 'nes' ? 'NES / Famicom' : 'Atari 2600'}</bdi>
+            <bdi dir="ltr">
+              {game.system === 'nes'
+                ? 'NES / Famicom'
+                : game.system === 'gba'
+                  ? 'Game Boy Advance'
+                  : 'Atari 2600'}
+            </bdi>
           </dd>
         </div>
         <div className="border-b border-[var(--border-subtle)] px-3 py-2">
@@ -99,7 +105,14 @@ function DetailPanelContent({
         <div className="border-e border-[var(--border-subtle)] px-3 py-2">
           <dt className="text-[10px] text-[var(--text-muted)]">{t.specChip}</dt>
           <dd className="mt-0.5 font-display font-semibold text-[var(--text-primary)] truncate">
-            <bdi dir="ltr">{game.mapper || (game.system === 'nes' ? 'Standard' : 'ROM')}</bdi>
+            <bdi dir="ltr">
+              {game.mapper ||
+                (game.system === 'nes'
+                  ? 'Standard'
+                  : game.system === 'gba'
+                    ? 'GBA ROM'
+                    : 'ROM')}
+            </bdi>
           </dd>
         </div>
         <div className="px-3 py-2">

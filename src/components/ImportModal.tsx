@@ -14,7 +14,7 @@ interface ImportModalProps {
   onImportGames: (games: GameItem[]) => void;
 }
 
-const VALID_EXTENSIONS = ['.nes', '.a26', '.bin'];
+const VALID_EXTENSIONS = ['.nes', '.a26', '.bin', '.gba'];
 
 function getBaseFileName(path: string): string {
   const parts = path.split(/[/\\]/);
@@ -28,7 +28,8 @@ async function buildGameFromBlob(
   blob: Blob,
   paletteIndex: number
 ): Promise<GameItem> {
-  const system: GameSystem = matchedExt === '.nes' ? 'nes' : 'atari2600';
+  const system: GameSystem =
+    matchedExt === '.nes' ? 'nes' : matchedExt === '.gba' ? 'gba' : 'atari2600';
   let mapper: string | undefined;
   if (system === 'nes') {
     try {
@@ -39,15 +40,23 @@ async function buildGameFromBlob(
     }
   }
 
-  const baseTitle = fileName.replace(/\.(nes|a26|bin)$/i, '').replace(/[_-]+/g, ' ').trim();
+  const baseTitle = fileName.replace(/\.(nes|a26|bin|gba)$/i, '').replace(/[_-]+/g, ' ').trim();
   const isMulticart = /\bin\s*1\b/i.test(baseTitle);
   const palette = PALETTE_PRESETS[paletteIndex % PALETTE_PRESETS.length];
 
   return {
     id,
     title: (baseTitle || fileName).toUpperCase().slice(0, 20),
-    arabicSubtitle: isMulticart ? 'شريط مجمّع محفوظ على جهازك' : 'لعبة محفوظة على جهازك',
-    englishSubtitle: isMulticart ? 'Multicart saved on your device' : 'Saved on your device',
+    arabicSubtitle: isMulticart
+      ? 'شريط مجمّع محفوظ على جهازك'
+      : system === 'gba'
+        ? 'لعبة Game Boy Advance محفوظة على جهازك'
+        : 'لعبة محفوظة على جهازك',
+    englishSubtitle: isMulticart
+      ? 'Multicart saved on your device'
+      : system === 'gba'
+        ? 'Game Boy Advance ROM saved locally'
+        : 'Saved on your device',
     system,
     isMulticart,
     isLocalReady: false,
@@ -55,16 +64,16 @@ async function buildGameFromBlob(
     fileName,
     fileSize: formatFileSize(blob.size),
     mapper,
-    year: system === 'nes' ? 'NES' : '2600',
-    publisher: isMulticart ? 'Multicart ROM' : 'Local ROM',
-    genreAr: isMulticart ? 'مجموعة ألعاب' : 'أركيد',
-    genreEn: isMulticart ? 'Multicart Pack' : 'Arcade',
+    year: system === 'nes' ? 'NES' : system === 'gba' ? 'GBA' : '2600',
+    publisher: isMulticart ? 'Multicart ROM' : system === 'gba' ? 'GBA ROM' : 'Local ROM',
+    genreAr: isMulticart ? 'مجموعة ألعاب' : system === 'gba' ? 'مغامرات / أركيد' : 'أركيد',
+    genreEn: isMulticart ? 'Multicart Pack' : system === 'gba' ? 'GBA Game' : 'Arcade',
     descriptionAr:
       'تم حفظ ملف اللعبة محلياً داخل المتصفح (IndexedDB) وهي جاهزة للتشغيل الفوري بالصوت ويد التحكم دون رفعها لأي خادم خارجي.',
     descriptionEn:
       'Saved locally inside your browser (IndexedDB) and ready to play immediately with audio and controller support — never uploaded externally.',
     palette,
-    previewScene: isMulticart ? 'multicart' : system === 'nes' ? 'maze' : 'space',
+    previewScene: isMulticart ? 'multicart' : system === 'gba' ? 'jungle' : system === 'nes' ? 'maze' : 'space',
   };
 }
 
@@ -214,8 +223,8 @@ export function ImportModal({
 
         <p className="mt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
           {t.importDescPrefix}
-          <bdi dir="ltr">.nes</bdi> {t.importDescOr} <bdi dir="ltr">.a26</bdi> {t.importDescOr}{' '}
-          <bdi dir="ltr">.bin</bdi>
+          <bdi dir="ltr">.nes</bdi>، <bdi dir="ltr">.a26</bdi>، <bdi dir="ltr">.bin</bdi>{' '}
+          {t.importDescOr} <bdi dir="ltr">.gba</bdi>
           {t.importDescSuffix}
         </p>
 
@@ -252,7 +261,7 @@ export function ImportModal({
             ref={inputRef}
             type="file"
             multiple
-            accept=".nes,.a26,.bin,.zip"
+            accept=".nes,.a26,.bin,.gba,.zip"
             className="hidden"
             onChange={(e) => {
               void processFiles(e.target.files);

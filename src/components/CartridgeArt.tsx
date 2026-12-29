@@ -298,8 +298,8 @@ export function CartridgeArt({
               style={LTR_TEXT_STYLE}
             >
               {game.isMulticart
-                ? `${game.mapper?.toUpperCase() || 'MULTICART'} • NES`
-                : `${game.year} • ${game.system === 'nes' ? 'NES' : '2600'}`}
+                ? `${game.mapper?.toUpperCase() || 'MULTICART'} • ${game.system === 'gba' ? 'GBA' : 'NES'}`
+                : `${game.year} • ${game.system === 'nes' ? 'NES' : game.system === 'gba' ? 'GBA' : '2600'}`}
             </text>
 
             {/* Retro centerpiece illustration */}
@@ -434,7 +434,7 @@ export function CrtPreviewScreen({
                   fontFamily="Silkscreen, monospace"
                   style={LTR_TEXT_STYLE}
                 >
-                  {game.system === 'nes' ? 'NES' : '2600'}
+                  {game.system === 'nes' ? 'NES' : game.system === 'gba' ? 'GBA' : '2600'}
                 </text>
               </svg>
               {scanlines && <div className="crt-scanlines absolute inset-0" />}

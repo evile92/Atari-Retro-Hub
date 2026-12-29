@@ -162,7 +162,13 @@ export function PlayerPreviewModal({
               <div className="text-[11px] text-[#a6967f] truncate">
                 <bdi dir="ltr">{game.fileName}</bdi>
                 {' • '}
-                <bdi dir="ltr">{game.system === 'nes' ? 'NES (FCEUmm)' : 'Atari 2600 (Stella)'}</bdi>
+                <bdi dir="ltr">
+                  {game.system === 'nes'
+                    ? 'NES (FCEUmm)'
+                    : game.system === 'gba'
+                      ? 'GBA (mGBA)'
+                      : 'Atari 2600 (Stella)'}
+                </bdi>
               </div>
             </div>
           </div>
@@ -288,11 +294,11 @@ export function PlayerPreviewModal({
                 iframeRef.current?.contentWindow?.focus();
               }}
             >
-              {/* Woodgrain 1980s CRT TV Cabinet wrapper — DOM node stays stable so toggling never restarts the game */}
+              {/* Woodgrain 1980s CRT TV Cabinet wrapper — hugs console aspect ratio (4:3 NES/2600, 3:2 GBA) with no black sidebars */}
               <div
                 className={`flex flex-col transition-all duration-200 ${
                   tvFrame
-                    ? 'h-full w-full max-w-[1280px] md:rounded-[20px] md:border-[5px] md:border-[#362012] md:p-3.5 md:pb-2.5'
+                    ? 'h-full w-full md:w-fit md:max-w-full md:rounded-[20px] md:border-[5px] md:border-[#362012] md:p-3.5 md:pb-2.5'
                     : 'h-full w-full'
                 }`}
                 style={
@@ -316,10 +322,12 @@ export function PlayerPreviewModal({
                 >
                   {/* Live Game Screen Bay */}
                   <div
-                    className={`relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[#14110f] ${
+                    className={`relative min-w-0 min-h-0 overflow-hidden bg-[#14110f] ${
                       tvFrame
-                        ? 'md:rounded-[14px] md:border-[3px] md:border-[#120e0b] md:ring-1 md:ring-[#3a3027]'
-                        : ''
+                        ? `flex-1 md:flex-none md:h-full md:w-auto md:max-w-[calc(100vw-11rem)] ${
+                            game.system === 'gba' ? 'md:aspect-[3/2]' : 'md:aspect-[4/3]'
+                          } md:rounded-[14px] md:border-[3px] md:border-[#120e0b] md:ring-1 md:ring-[#3a3027]`
+                        : 'flex-1 h-full w-full'
                     }`}
                   >
                     <iframe

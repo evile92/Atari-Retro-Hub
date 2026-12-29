@@ -1,4 +1,4 @@
-export type GameSystem = 'nes' | 'atari2600';
+export type GameSystem = 'nes' | 'atari2600' | 'gba';
 
 export type PreviewScene =
   | 'multicart'

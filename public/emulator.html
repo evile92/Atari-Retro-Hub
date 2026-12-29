@@ -120,7 +120,7 @@
             'EmulatorJS requires an internet connection on first launch to fetch its core runtime. Check your connection and press Restart.';
         }
 
-        var allowedCores = { nes: true, atari2600: true };
+        var allowedCores = { nes: true, atari2600: true, gba: true };
         var core = allowedCores[rawCore] ? rawCore : 'nes';
 
         var isSafeRelative = rawUrl.startsWith('/') && !rawUrl.startsWith('//');
@@ -233,6 +233,11 @@
 
             if (core === 'atari2600') {
               nextState[0] = isBtn(pad, 0) || isBtn(pad, 1) || isBtn(pad, 2); // Fire
+            } else if (core === 'gba') {
+              nextState[8] = isBtn(pad, 0);                    // GBA A: Cross / A
+              nextState[0] = isBtn(pad, 1) || isBtn(pad, 2);   // GBA B: Circle / B or Square / X
+              nextState[10] = isBtn(pad, 4);                   // GBA L: L1
+              nextState[11] = isBtn(pad, 5);                   // GBA R: R1
             } else {
               nextState[8] = isBtn(pad, 0);                    // NES A (Jump/Confirm): Cross / A
               nextState[0] = isBtn(pad, 1) || isBtn(pad, 2);   // NES B (Fire/Run): Circle / B or Square / X

@@ -17,6 +17,7 @@ export type CategoryFilter =
   | 'multicart'
   | 'nes'
   | 'atari2600'
+  | 'gba'
   | 'favorites'
   | 'recent';
 
@@ -25,6 +26,7 @@ export interface CategoryCounts {
   multicart: number;
   nes: number;
   atari2600: number;
+  gba: number;
   favorites: number;
   recent: number;
 }
@@ -47,6 +49,7 @@ function getCategoryItems(lang: Language) {
     { id: 'all', label: t.catAll, icon: LayoutGrid },
     { id: 'multicart', label: t.catMulticart, icon: Layers },
     { id: 'nes', label: t.catNes, icon: Gamepad2 },
+    { id: 'gba', label: t.catGba, icon: Gamepad2 },
     { id: 'atari2600', label: t.catAtari2600, icon: Cpu },
   ];
 
@@ -117,8 +120,8 @@ export function Sidebar({
           <span>{t.importGamesBtn}</span>
         </button>
         <p className="mt-2 text-center text-[11px] text-[var(--text-muted)]">
-          {t.supportedFormatsPrefix} <bdi dir="ltr">.nes</bdi>، <bdi dir="ltr">.a26</bdi>{' '}
-          {t.supportedFormatsAnd} <bdi dir="ltr">.zip</bdi>
+          {t.supportedFormatsPrefix} <bdi dir="ltr">.nes</bdi>، <bdi dir="ltr">.a26</bdi>،{' '}
+          <bdi dir="ltr">.gba</bdi> {t.supportedFormatsAnd} <bdi dir="ltr">.zip</bdi>
         </p>
       </div>
     </aside>

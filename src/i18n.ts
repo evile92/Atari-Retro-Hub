@@ -26,6 +26,7 @@ export interface Translations {
   catMulticart: string;
   catNes: string;
   catAtari2600: string;
+  catGba: string;
   catFavorites: string;
   catRecent: string;
   importGamesBtn: string;
@@ -152,6 +153,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     catMulticart: 'شرائط مجمّعة',
     catNes: 'NES / الفاميكوم',
     catAtari2600: 'أتاري 2600',
+    catGba: 'قيم بوي أدفانس',
     catFavorites: 'المفضلة',
     catRecent: 'آخر ما تم لعبه',
     importGamesBtn: 'إضافة ألعاب',
@@ -164,7 +166,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
 
     emptyLibTitle: 'رفّ الألعاب فارغ حالياً',
     emptyLibBody:
-      'لأسباب قانونية وحفظاً للخصوصية، لا يحتوي التطبيق على أي ملفات ألعاب مدمجة. أضف ملفاتك بصيغة .nes أو .a26 أو .bin أو ملف .zip واحد يجمعها كلها.',
+      'لأسباب قانونية وحفظاً للخصوصية، لا يحتوي التطبيق على أي ملفات ألعاب مدمجة. أضف ملفاتك بصيغة .nes أو .a26 أو .bin أو .gba أو ملف .zip واحد يجمعها كلها.',
     emptyLibCta: 'استيراد ألعابك الآن',
     emptyLibNote: 'تُحفظ الألعاب محلياً داخل متصفحك (IndexedDB) وتبقى جاهزة للعب فوراً بدون إنترنت.',
 
@@ -289,6 +291,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     catMulticart: 'Multicarts',
     catNes: 'NES / Famicom',
     catAtari2600: 'Atari 2600',
+    catGba: 'Game Boy Advance',
     catFavorites: 'Favorites',
     catRecent: 'Recently Played',
     importGamesBtn: 'Import Games',
@@ -301,7 +304,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
 
     emptyLibTitle: 'Your cartridge shelf is empty',
     emptyLibBody:
-      'For privacy and copyright safety, no ROM files are bundled with this app. Import your own .nes, .a26, .bin files or a single .zip archive containing them all.',
+      'For privacy and copyright safety, no ROM files are bundled with this app. Import your own .nes, .a26, .bin, .gba files or a single .zip archive containing them all.',
     emptyLibCta: 'Import Your Games',
     emptyLibNote: 'Files stay locally inside your browser (IndexedDB) and work offline once cached.',
 
