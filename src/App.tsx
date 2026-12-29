@@ -256,6 +256,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col retro-canvas-bg text-[var(--text-primary)]">
+      <div className={playingGame ? 'hidden' : 'flex min-h-screen flex-col'}>
       <TopBar
         lang={lang}
         onToggleLang={() => setLang((l) => (l === 'ar' ? 'en' : 'ar'))}
@@ -461,6 +462,7 @@ export default function App() {
         onTabChange={handleTabChange}
         onOpenImport={() => setImportOpen(true)}
       />
+      </div>
 
       {/* Import Modal */}
       <ImportModal

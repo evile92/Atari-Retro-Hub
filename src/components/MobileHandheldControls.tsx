@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 export type HandheldShellTheme = 'classic' | 'charcoal';
@@ -55,22 +55,53 @@ export function HandheldDPad({
   onButtonChange,
 }: HandheldDPadProps) {
   const crossRef = useRef<HTMLDivElement>(null);
+  const crossRectRef = useRef<DOMRect | null>(null);
+  const upGlowRef = useRef<HTMLDivElement>(null);
+  const downGlowRef = useRef<HTMLDivElement>(null);
+  const leftGlowRef = useRef<HTMLDivElement>(null);
+  const rightGlowRef = useRef<HTMLDivElement>(null);
+  const upArrowRef = useRef<HTMLSpanElement>(null);
+  const downArrowRef = useRef<HTMLSpanElement>(null);
+  const leftArrowRef = useRef<HTMLSpanElement>(null);
+  const rightArrowRef = useRef<HTMLSpanElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const stateRef = useRef<DPadState>({ up: false, down: false, left: false, right: false });
-  const [pressed, setPressed] = useState<DPadState>({
-    up: false,
-    down: false,
-    left: false,
-    right: false,
-  });
+  const isCharcoal = theme === 'charcoal';
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
 
   const callbackRef = useRef(onButtonChange);
   callbackRef.current = onButtonChange;
 
+  const syncDPadVisuals = (state: DPadState, charcoal: boolean) => {
+    const activeGlow = charcoal ? 'rgba(230, 168, 46, 0.25)' : 'rgba(255, 255, 255, 0.16)';
+    const activeArrow = charcoal ? '#f5c762' : '#f5ebd6';
+    const idleArrow = charcoal ? 'rgba(230, 168, 46, 0.85)' : '#7a7882';
+
+    const entries: Array<[HTMLDivElement | null, HTMLSpanElement | null, boolean]> = [
+      [upGlowRef.current, upArrowRef.current, state.up],
+      [downGlowRef.current, downArrowRef.current, state.down],
+      [leftGlowRef.current, leftArrowRef.current, state.left],
+      [rightGlowRef.current, rightArrowRef.current, state.right],
+    ];
+
+    for (const [glowEl, arrowEl, active] of entries) {
+      if (glowEl) glowEl.style.backgroundColor = active ? activeGlow : 'transparent';
+      if (arrowEl) {
+        arrowEl.style.color = active ? activeArrow : idleArrow;
+        arrowEl.style.scale = active ? '1.15' : '';
+      }
+    }
+  };
+
+  useEffect(() => {
+    syncDPadVisuals(stateRef.current, isCharcoal);
+  }, [isCharcoal]);
+
   const applyState = (next: DPadState) => {
     const prev = stateRef.current;
     let changed = false;
-    // Dispatch emulator inputs synchronously before triggering React visual state update.
+    // Dispatch emulator inputs synchronously before updating DOM visuals directly.
     for (const dir of ['up', 'down', 'left', 'right'] as const) {
       if (prev[dir] !== next[dir]) {
         changed = true;
@@ -79,12 +110,13 @@ export function HandheldDPad({
     }
     if (changed) {
       stateRef.current = next;
-      setPressed(next);
+      syncDPadVisuals(next, themeRef.current === 'charcoal');
     }
   };
 
   const releaseAll = () => {
     pointerIdRef.current = null;
+    crossRectRef.current = null;
     applyState({ up: false, down: false, left: false, right: false });
   };
 
@@ -100,9 +132,8 @@ export function HandheldDPad({
   }, []);
 
   const updateFromPointer = (clientX: number, clientY: number) => {
-    const el = crossRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = crossRectRef.current ?? crossRef.current?.getBoundingClientRect();
+    if (!rect) return;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const radius = Math.max(1, Math.min(rect.width, rect.height) / 2);
@@ -146,6 +177,7 @@ export function HandheldDPad({
     e.preventDefault();
     e.stopPropagation();
     pointerIdRef.current = e.pointerId;
+    crossRectRef.current = crossRef.current?.getBoundingClientRect() ?? null;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -168,7 +200,6 @@ export function HandheldDPad({
     releaseAll();
   };
 
-  const isCharcoal = theme === 'charcoal';
   const sizeClass = landscape ? 'w-[148px] h-[148px]' : 'w-[136px] h-[136px]';
   const barThick = landscape ? '50px' : '46px';
   const pivotSize = landscape ? '30px' : '28px';
@@ -177,18 +208,7 @@ export function HandheldDPad({
   const barShadow = isCharcoal
     ? '0 4px 0 #090706, inset 0 1px 0 rgba(255,248,234,0.12)'
     : '0 4px 0 #111013, inset 0 1px 0 rgba(255,255,255,0.16)';
-
-  const arrowColor = (active: boolean) => {
-    if (isCharcoal) {
-      return active ? 'text-[#f5c762] scale-115' : 'text-[#e6a82e]/85';
-    }
-    return active ? 'text-[#f5ebd6] scale-115' : 'text-[#7a7882]';
-  };
-
-  const armGlow = (active: boolean) => {
-    if (!active) return 'transparent';
-    return isCharcoal ? 'rgba(230, 168, 46, 0.25)' : 'rgba(255, 255, 255, 0.16)';
-  };
+  const idleArrowColor = isCharcoal ? 'rgba(230, 168, 46, 0.85)' : '#7a7882';
 
   return (
     <div
@@ -226,20 +246,24 @@ export function HandheldDPad({
 
         {/* Directional highlights */}
         <div
-          className="absolute left-1/2 top-[2px] -translate-x-1/2 rounded-t-[7px] transition-colors duration-75"
-          style={{ width: barThick, height: '33%', backgroundColor: armGlow(pressed.up) }}
+          ref={upGlowRef}
+          className="absolute left-1/2 top-[2px] -translate-x-1/2 rounded-t-[7px]"
+          style={{ width: barThick, height: '33%', backgroundColor: 'transparent' }}
         />
         <div
-          className="absolute left-1/2 bottom-[2px] -translate-x-1/2 rounded-b-[7px] transition-colors duration-75"
-          style={{ width: barThick, height: '33%', backgroundColor: armGlow(pressed.down) }}
+          ref={downGlowRef}
+          className="absolute left-1/2 bottom-[2px] -translate-x-1/2 rounded-b-[7px]"
+          style={{ width: barThick, height: '33%', backgroundColor: 'transparent' }}
         />
         <div
-          className="absolute top-1/2 left-[2px] -translate-y-1/2 rounded-l-[7px] transition-colors duration-75"
-          style={{ height: barThick, width: '33%', backgroundColor: armGlow(pressed.left) }}
+          ref={leftGlowRef}
+          className="absolute top-1/2 left-[2px] -translate-y-1/2 rounded-l-[7px]"
+          style={{ height: barThick, width: '33%', backgroundColor: 'transparent' }}
         />
         <div
-          className="absolute top-1/2 right-[2px] -translate-y-1/2 rounded-r-[7px] transition-colors duration-75"
-          style={{ height: barThick, width: '33%', backgroundColor: armGlow(pressed.right) }}
+          ref={rightGlowRef}
+          className="absolute top-1/2 right-[2px] -translate-y-1/2 rounded-r-[7px]"
+          style={{ height: barThick, width: '33%', backgroundColor: 'transparent' }}
         />
 
         {/* Center pivot dimple */}
@@ -257,34 +281,34 @@ export function HandheldDPad({
 
         {/* Directional arrows */}
         <span
+          ref={upArrowRef}
           aria-hidden="true"
-          className={`absolute top-2.5 left-1/2 -translate-x-1/2 text-xs leading-none transition-transform duration-75 ${arrowColor(
-            pressed.up
-          )}`}
+          className="absolute top-2.5 left-1/2 -translate-x-1/2 text-xs leading-none"
+          style={{ color: idleArrowColor }}
         >
           ▲
         </span>
         <span
+          ref={downArrowRef}
           aria-hidden="true"
-          className={`absolute bottom-2.5 left-1/2 -translate-x-1/2 text-xs leading-none transition-transform duration-75 ${arrowColor(
-            pressed.down
-          )}`}
+          className="absolute bottom-2.5 left-1/2 -translate-x-1/2 text-xs leading-none"
+          style={{ color: idleArrowColor }}
         >
           ▼
         </span>
         <span
+          ref={leftArrowRef}
           aria-hidden="true"
-          className={`absolute left-2.5 top-1/2 -translate-y-1/2 text-xs leading-none transition-transform duration-75 ${arrowColor(
-            pressed.left
-          )}`}
+          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs leading-none"
+          style={{ color: idleArrowColor }}
         >
           ◀
         </span>
         <span
+          ref={rightArrowRef}
           aria-hidden="true"
-          className={`absolute right-2.5 top-1/2 -translate-y-1/2 text-xs leading-none transition-transform duration-75 ${arrowColor(
-            pressed.right
-          )}`}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs leading-none"
+          style={{ color: idleArrowColor }}
         >
           ▶
         </span>
@@ -315,19 +339,35 @@ function TactileButton({
   ariaLabel,
   onButtonChange,
 }: TactileButtonProps) {
+  const btnRef = useRef<HTMLButtonElement>(null);
   const activePointerRef = useRef<number | null>(null);
   const pressedRef = useRef(false);
-  const [pressed, setPressed] = useState(false);
+  const styleRef = useRef(style);
+  styleRef.current = style;
+  const pressedStyleRef = useRef(pressedStyle);
+  pressedStyleRef.current = pressedStyle;
 
   const callbackRef = useRef(onButtonChange);
   callbackRef.current = onButtonChange;
 
+  const syncVisual = (down: boolean) => {
+    const btn = btnRef.current;
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', String(down));
+    btn.style.transform = down ? 'translateY(2px) scale(0.96)' : '';
+    btn.style.boxShadow = (down ? pressedStyleRef.current?.boxShadow : styleRef.current?.boxShadow) ?? '';
+  };
+
+  useEffect(() => {
+    syncVisual(pressedRef.current);
+  }, [style?.boxShadow, pressedStyle?.boxShadow]);
+
   const setDown = (down: boolean) => {
     if (pressedRef.current === down) return;
     pressedRef.current = down;
-    // Dispatch emulator input synchronously before React visual update.
+    // Dispatch emulator input synchronously before direct DOM visual update.
     callbackRef.current(inputKey, down);
-    setPressed(down);
+    syncVisual(down);
   };
 
   useEffect(() => {
@@ -362,21 +402,19 @@ function TactileButton({
   return (
     <div className="flex flex-col items-center gap-1 select-none">
       <button
+        ref={btnRef}
         type="button"
         aria-label={ariaLabel}
-        aria-pressed={pressed}
+        aria-pressed="false"
         onPointerDown={handleDown}
         onPointerUp={handleEnd}
         onPointerCancel={handleEnd}
         onLostPointerCapture={handleEnd}
         onContextMenu={(e) => e.preventDefault()}
-        className={`select-none touch-none cursor-pointer transition-transform duration-75 ${className} ${
-          pressed ? 'translate-y-[2px] scale-[0.96]' : ''
-        }`}
+        className={`select-none touch-none cursor-pointer ${className}`}
         style={{
           ...NO_CALLOUT_STYLE,
           ...style,
-          ...(pressed ? pressedStyle : undefined),
         }}
       >
         {label}
@@ -450,14 +488,16 @@ export function HandheldActionCluster({
 }: HandheldActionClusterProps) {
   const bRef = useRef<HTMLDivElement>(null);
   const aRef = useRef<HTMLDivElement>(null);
+  const rectsRef = useRef<{ b: DOMRect | null; a: DOMRect | null }>({ b: null, a: null });
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const stateRef = useRef<{ b: boolean; a: boolean }>({ b: false, a: false });
-  const [pressed, setPressed] = useState<{ b: boolean; a: boolean }>({ b: false, a: false });
 
   const callbackRef = useRef(onButtonChange);
   callbackRef.current = onButtonChange;
 
   const isCharcoal = theme === 'charcoal';
+  const isCharcoalRef = useRef(isCharcoal);
+  isCharcoalRef.current = isCharcoal;
   const labelColor = isCharcoal ? 'text-[#e6a82e]' : 'text-[#3b3760]';
 
   const roundStyle = isCharcoal
@@ -474,10 +514,34 @@ export function HandheldActionCluster({
     ? { boxShadow: '0 1px 0 #8f260e, inset 0 2px 4px rgba(0,0,0,0.28)' }
     : { boxShadow: '0 1px 0 #4a0a1c, inset 0 2px 4px rgba(0,0,0,0.32)' };
 
+  const syncClusterVisuals = (state: { b: boolean; a: boolean }, charcoal: boolean) => {
+    const idleShadow = charcoal
+      ? '0 4px 0 #8f260e, inset 0 2px 2px rgba(255,248,234,0.3)'
+      : '0 4px 0 #4a0a1c, inset 0 2px 2px rgba(255,255,255,0.32)';
+    const activeShadow = charcoal
+      ? '0 1px 0 #8f260e, inset 0 2px 4px rgba(0,0,0,0.28)'
+      : '0 1px 0 #4a0a1c, inset 0 2px 4px rgba(0,0,0,0.32)';
+
+    const bEl = bRef.current;
+    if (bEl) {
+      bEl.style.transform = state.b ? 'translateY(2px) scale(0.95)' : '';
+      bEl.style.boxShadow = state.b ? activeShadow : idleShadow;
+    }
+    const aEl = aRef.current;
+    if (aEl) {
+      aEl.style.transform = state.a ? 'translateY(2px) scale(0.95)' : '';
+      aEl.style.boxShadow = state.a ? activeShadow : idleShadow;
+    }
+  };
+
+  useEffect(() => {
+    syncClusterVisuals(stateRef.current, isCharcoal);
+  }, [isCharcoal]);
+
   const applyClusterState = (nextB: boolean, nextA: boolean) => {
     const prev = stateRef.current;
     let changed = false;
-    // Dispatch emulator inputs synchronously before React visual state update.
+    // Dispatch emulator inputs synchronously before direct DOM visual update.
     if (prev.b !== nextB) {
       changed = true;
       callbackRef.current(ACTION_KEYS.b, nextB);
@@ -487,8 +551,9 @@ export function HandheldActionCluster({
       callbackRef.current(ACTION_KEYS.a, nextA);
     }
     if (changed) {
-      stateRef.current = { b: nextB, a: nextA };
-      setPressed({ b: nextB, a: nextA });
+      const next = { b: nextB, a: nextA };
+      stateRef.current = next;
+      syncClusterVisuals(next, isCharcoalRef.current);
     }
   };
 
@@ -499,8 +564,8 @@ export function HandheldActionCluster({
       return;
     }
 
-    const bRect = bRef.current?.getBoundingClientRect();
-    const aRect = aRef.current?.getBoundingClientRect();
+    const bRect = rectsRef.current.b ?? bRef.current?.getBoundingClientRect();
+    const aRect = rectsRef.current.a ?? aRef.current?.getBoundingClientRect();
     if (!bRect || !aRect) return;
 
     const bCx = bRect.left + bRect.width / 2;
@@ -552,6 +617,12 @@ export function HandheldActionCluster({
   const handleClusterDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    if (pointersRef.current.size === 0) {
+      rectsRef.current = {
+        b: bRef.current?.getBoundingClientRect() ?? null,
+        a: aRef.current?.getBoundingClientRect() ?? null,
+      };
+    }
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -574,6 +645,9 @@ export function HandheldActionCluster({
     e.preventDefault();
     e.stopPropagation();
     pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size === 0) {
+      rectsRef.current = { b: null, a: null };
+    }
     evaluatePointers();
   };
 
@@ -600,13 +674,8 @@ export function HandheldActionCluster({
             <div
               ref={bRef}
               aria-label="Button B"
-              className={`${btnSize} rounded-full font-extrabold text-[#fff8ea] flex items-center justify-center transition-transform duration-75 ${
-                pressed.b ? 'translate-y-[2px] scale-[0.95]' : ''
-              }`}
-              style={{
-                ...roundStyle,
-                ...(pressed.b ? roundPressedStyle : undefined),
-              }}
+              className={`${btnSize} rounded-full font-extrabold text-[#fff8ea] flex items-center justify-center`}
+              style={roundStyle}
             >
               B
             </div>
@@ -624,13 +693,8 @@ export function HandheldActionCluster({
             <div
               ref={aRef}
               aria-label="Button A"
-              className={`${btnSize} rounded-full font-extrabold text-[#fff8ea] flex items-center justify-center transition-transform duration-75 ${
-                pressed.a ? 'translate-y-[2px] scale-[0.95]' : ''
-              }`}
-              style={{
-                ...roundStyle,
-                ...(pressed.a ? roundPressedStyle : undefined),
-              }}
+              className={`${btnSize} rounded-full font-extrabold text-[#fff8ea] flex items-center justify-center`}
+              style={roundStyle}
             >
               A
             </div>

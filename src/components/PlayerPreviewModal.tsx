@@ -345,13 +345,11 @@ export function PlayerPreviewModal({
     ? isCharcoalShell
       ? {
           background: 'linear-gradient(160deg, #25201c 0%, #1a1613 60%, #14110e 100%)',
-          boxShadow:
-            'inset 0 2px 1px rgba(255,248,234,0.08), inset 0 -4px 8px rgba(0,0,0,0.45), 0 14px 32px rgba(0,0,0,0.65)',
+          boxShadow: 'inset 0 2px 1px rgba(255,248,234,0.08), inset 0 -4px 8px rgba(0,0,0,0.45)',
         }
       : {
           background: 'linear-gradient(160deg, #d8d3c8 0%, #c4beb0 60%, #b3ac9d 100%)',
-          boxShadow:
-            'inset 0 2px 1px rgba(255,255,255,0.65), inset 0 -4px 6px rgba(0,0,0,0.25), 0 14px 32px rgba(0,0,0,0.55)',
+          boxShadow: 'inset 0 2px 1px rgba(255,255,255,0.65), inset 0 -4px 6px rgba(0,0,0,0.25)',
         }
     : undefined;
 

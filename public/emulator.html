@@ -34,6 +34,9 @@
         display: none !important;
         pointer-events: none !important;
       }
+      body.custom-handheld #scanlines {
+        display: none !important;
+      }
       #scanlines {
         position: fixed;
         inset: 0;
@@ -281,10 +284,44 @@
             }
           } else if (!pad) {
             releaseAllButtons();
+            rafId = 0;
+            return;
           }
 
           rafId = window.requestAnimationFrame(pollGamepadBridge);
         }
+
+        function ensureGamepadLoop() {
+          if (!bridgeStarted || rafId || !readActiveGamepad()) return;
+          rafId = window.requestAnimationFrame(pollGamepadBridge);
+        }
+
+        function stopGamepadLoop() {
+          if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          releaseAllButtons();
+        }
+
+        function onGamepadConnected() {
+          ensureGamepadLoop();
+        }
+
+        function onGamepadDisconnected() {
+          if (!readActiveGamepad()) {
+            stopGamepadLoop();
+          }
+        }
+
+        window.addEventListener('gamepadconnected', onGamepadConnected);
+        window.addEventListener('gamepaddisconnected', onGamepadDisconnected);
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.addEventListener('gamepadconnected', onGamepadConnected);
+            window.parent.addEventListener('gamepaddisconnected', onGamepadDisconnected);
+          }
+        } catch (e) {}
 
         var readyTimer = 0;
 
@@ -298,7 +335,7 @@
           try {
             window.focus();
           } catch (e) {}
-          rafId = window.requestAnimationFrame(pollGamepadBridge);
+          ensureGamepadLoop();
         }
 
         readyTimer = window.setInterval(function () {
@@ -346,11 +383,15 @@
             window.clearInterval(readyTimer);
             readyTimer = 0;
           }
-          if (rafId) {
-            window.cancelAnimationFrame(rafId);
-            rafId = 0;
-          }
-          releaseAllButtons();
+          window.removeEventListener('gamepadconnected', onGamepadConnected);
+          window.removeEventListener('gamepaddisconnected', onGamepadDisconnected);
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.removeEventListener('gamepadconnected', onGamepadConnected);
+              window.parent.removeEventListener('gamepaddisconnected', onGamepadDisconnected);
+            }
+          } catch (e) {}
+          stopGamepadLoop();
           releaseTouchButtons();
         }
 
