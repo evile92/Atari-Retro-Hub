@@ -1,4 +1,4 @@
-import { Gamepad2, Info, Languages, Monitor, Moon, Sun, Tv } from 'lucide-react';
+import { Frame, Gamepad2, Info, Languages, Monitor, Moon, Sun, Tv } from 'lucide-react';
 import { useGamepadStatus } from '../hooks/useGamepadStatus';
 import { TRANSLATIONS, type Language } from '../i18n';
 
@@ -9,6 +9,8 @@ interface SettingsViewProps {
   onSetTheme: (theme: 'dark' | 'light') => void;
   scanlines: boolean;
   onToggleScanlines: () => void;
+  tvFrame: boolean;
+  onToggleTvFrame: () => void;
 }
 
 const BUTTON_LABELS: Record<number, string> = {
@@ -31,17 +33,20 @@ export function SettingsView({
   onSetTheme,
   scanlines,
   onToggleScanlines,
+  tvFrame,
+  onToggleTvFrame,
 }: SettingsViewProps) {
   const t = TRANSLATIONS[lang];
   const gamepad = useGamepadStatus(true);
 
-  const knobTransform = scanlines
-    ? lang === 'ar'
-      ? '-translate-x-5'
-      : 'translate-x-5'
-    : lang === 'ar'
-      ? '-translate-x-1'
-      : 'translate-x-1';
+  const getKnobTransform = (enabled: boolean) =>
+    enabled
+      ? lang === 'ar'
+        ? '-translate-x-5'
+        : 'translate-x-5'
+      : lang === 'ar'
+        ? '-translate-x-1'
+        : 'translate-x-1';
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
@@ -214,7 +219,33 @@ export function SettingsView({
                 : 'border-[var(--border-strong)] bg-[var(--bg-canvas)]'
             }`}
           >
-            <span className={`block h-4 w-4 rounded-full bg-white transition-transform ${knobTransform}`} />
+            <span className={`block h-4 w-4 rounded-full bg-white transition-transform ${getKnobTransform(scanlines)}`} />
+          </button>
+        </div>
+
+        <div className="border-t border-[var(--border-subtle)]" />
+
+        {/* Retro TV frame toggle */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Frame className="mt-0.5 h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
+            <div>
+              <div className="text-sm font-semibold text-[var(--text-primary)]">{t.tvFrameLabel}</div>
+              <div className="text-xs text-[var(--text-muted)]">{t.tvFrameHint}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={tvFrame}
+            onClick={onToggleTvFrame}
+            className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${
+              tvFrame
+                ? 'border-[var(--accent)] bg-[var(--accent)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-canvas)]'
+            }`}
+          >
+            <span className={`block h-4 w-4 rounded-full bg-white transition-transform ${getKnobTransform(tvFrame)}`} />
           </button>
         </div>
       </section>

@@ -46,6 +46,9 @@ export default function App() {
   const [scanlines, setScanlines] = useState<boolean>(() =>
     loadJson<boolean>('atari_hub_scanlines', true)
   );
+  const [tvFrame, setTvFrame] = useState<boolean>(() =>
+    loadJson<boolean>('atari_hub_tv_frame', true)
+  );
 
   const [activeTab, setActiveTab] = useState<TopNavTab>('games');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
@@ -99,6 +102,12 @@ export default function App() {
       window.localStorage.setItem('atari_hub_scanlines', JSON.stringify(scanlines));
     } catch {}
   }, [scanlines]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('atari_hub_tv_frame', JSON.stringify(tvFrame));
+    } catch {}
+  }, [tvFrame]);
 
   useEffect(() => {
     try {
@@ -246,6 +255,8 @@ export default function App() {
               onSetTheme={setTheme}
               scanlines={scanlines}
               onToggleScanlines={() => setScanlines((v) => !v)}
+              tvFrame={tvFrame}
+              onToggleTvFrame={() => setTvFrame((v) => !v)}
             />
           ) : (
             <div className="flex flex-col gap-4 p-4 sm:p-5">
@@ -429,6 +440,8 @@ export default function App() {
         lang={lang}
         game={playingGame}
         scanlines={scanlines}
+        tvFrame={tvFrame}
+        onToggleTvFrame={() => setTvFrame((v) => !v)}
         gamepadConnected={gamepad.connected}
         onClose={() => setPlayingGame(null)}
         onOpenSettings={() => setActiveTab('settings')}

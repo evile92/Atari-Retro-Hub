@@ -84,6 +84,9 @@ export interface Translations {
   playerPadConnected: string;
   playerPadFallback: string;
   playerRestart: string;
+  playerTvFrame: string;
+  playerTvFrameHide: string;
+  playerTvFrameShow: string;
   playerControls: string;
   playerEnterFs: string;
   playerExitFs: string;
@@ -118,6 +121,8 @@ export interface Translations {
   langHint: string;
   crtLabel: string;
   crtHint: string;
+  tvFrameLabel: string;
+  tvFrameHint: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -214,6 +219,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playerPadConnected: 'يد التحكم متصلة',
     playerPadFallback: 'لوحة المفاتيح / لمس',
     playerRestart: 'إعادة تشغيل',
+    playerTvFrame: 'إطار التلفاز',
+    playerTvFrameHide: 'إخفاء إطار التلفاز',
+    playerTvFrameShow: 'إظهار إطار التلفاز',
     playerControls: 'التحكم',
     playerEnterFs: 'ملء الشاشة',
     playerExitFs: 'إنهاء ملء الشاشة',
@@ -252,6 +260,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     langHint: 'بدّل بين العربية والإنجليزية مع عكس اتجاه الشاشة تلقائياً',
     crtLabel: 'خطوط شاشة التلفاز القديم (CRT)',
     crtHint: 'إضافة لمسة نوستالجيا خفيفة على شاشة المعاينة والتشغيل',
+    tvFrameLabel: 'إطار التلفاز القديم أثناء اللعب',
+    tvFrameHint: 'عرض شاشة اللعب داخل تلفاز الثمانينات (بما في ذلك ملء الشاشة على الكمبيوتر)',
   },
   en: {
     docTitle: 'Atari Retro Hub — Personal Retro Launcher',
@@ -346,6 +356,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playerPadConnected: 'Controller Connected',
     playerPadFallback: 'Keyboard / Touch',
     playerRestart: 'Restart',
+    playerTvFrame: 'TV Frame',
+    playerTvFrameHide: 'Hide TV Frame',
+    playerTvFrameShow: 'Show TV Frame',
     playerControls: 'Controls',
     playerEnterFs: 'Fullscreen',
     playerExitFs: 'Exit Fullscreen',
@@ -384,5 +397,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     langHint: 'Switch between Arabic (RTL) and English (LTR) instantly',
     crtLabel: 'CRT Scanlines',
     crtHint: 'Adds a subtle retro TV scanline texture on preview and player screens',
+    tvFrameLabel: 'Retro TV Frame in Player',
+    tvFrameHint: 'Wraps the live game screen in an 80s woodgrain CRT cabinet (including fullscreen on desktop)',
   },
 };

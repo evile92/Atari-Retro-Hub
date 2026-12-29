@@ -8,6 +8,7 @@ import {
   Minimize2,
   RotateCcw,
   Settings,
+  Tv,
   X,
 } from 'lucide-react';
 import type { GameItem } from '../data/games';
@@ -19,6 +20,8 @@ interface PlayerPreviewModalProps {
   lang: Language;
   game: GameItem | null;
   scanlines: boolean;
+  tvFrame: boolean;
+  onToggleTvFrame: () => void;
   gamepadConnected: boolean;
   onClose: () => void;
   onOpenSettings: () => void;
@@ -29,6 +32,8 @@ export function PlayerPreviewModal({
   lang,
   game,
   scanlines,
+  tvFrame,
+  onToggleTvFrame,
   gamepadConnected,
   onClose,
   onOpenSettings,
@@ -175,15 +180,31 @@ export function PlayerPreviewModal({
             </span>
 
             {isPlayable && emulatorSrc && (
-              <button
-                type="button"
-                onClick={() => setReloadKey((k) => k + 1)}
-                title={t.playerRestart}
-                className="flex items-center gap-1.5 rounded-lg border border-[#3a3027] bg-[#241e19] px-2.5 py-1.5 text-xs text-[#f5ebd6] hover:bg-[#302822] transition-colors"
-              >
-                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span className="hidden sm:inline">{t.playerRestart}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={onToggleTvFrame}
+                  aria-pressed={tvFrame}
+                  title={tvFrame ? t.playerTvFrameHide : t.playerTvFrameShow}
+                  className={`hidden md:flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                    tvFrame
+                      ? 'border-[#e6a82e]/60 bg-[#e6a82e]/15 text-[#f5c762]'
+                      : 'border-[#3a3027] bg-[#241e19] text-[#f5ebd6] hover:bg-[#302822]'
+                  }`}
+                >
+                  <Tv className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>{t.playerTvFrame}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((k) => k + 1)}
+                  title={t.playerRestart}
+                  className="flex items-center gap-1.5 rounded-lg border border-[#3a3027] bg-[#241e19] px-2.5 py-1.5 text-xs text-[#f5ebd6] hover:bg-[#302822] transition-colors"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span className="hidden sm:inline">{t.playerRestart}</span>
+                </button>
+              </>
             )}
 
             <button
@@ -258,25 +279,146 @@ export function PlayerPreviewModal({
 
           {emulatorSrc && !loadingRom && !romError && (
             <div
-              className="relative flex-1 min-h-0 w-full"
+              dir="ltr"
+              className={`relative flex flex-1 min-h-0 w-full items-center justify-center transition-all duration-200 ${
+                tvFrame ? 'md:p-5 lg:p-6 bg-[#0e0c0a]' : 'p-0 bg-[#14110f]'
+              }`}
               onClick={() => {
                 iframeRef.current?.focus();
                 iframeRef.current?.contentWindow?.focus();
               }}
             >
-              <iframe
-                key={reloadKey}
-                ref={iframeRef}
-                src={emulatorSrc}
-                title={game.title}
-                allow="autoplay; fullscreen; gamepad"
-                allowFullScreen
-                onLoad={() => {
-                  iframeRef.current?.focus();
-                  iframeRef.current?.contentWindow?.focus();
-                }}
-                className="h-full w-full border-0 block bg-[#14110f]"
-              />
+              {/* Woodgrain 1980s CRT TV Cabinet wrapper — DOM node stays stable so toggling never restarts the game */}
+              <div
+                className={`flex flex-col transition-all duration-200 ${
+                  tvFrame
+                    ? 'h-full w-full max-w-[1280px] md:rounded-[20px] md:border-[5px] md:border-[#362012] md:p-3.5 md:pb-2.5'
+                    : 'h-full w-full'
+                }`}
+                style={
+                  tvFrame
+                    ? {
+                        background:
+                          'repeating-linear-gradient(to bottom, #633c22 0px, #59341d 3px, #4e2d18 6px, #5f3920 9px)',
+                        boxShadow:
+                          'inset 0 2px 0 rgba(255,228,196,0.22), inset 0 -4px 0 rgba(20,10,4,0.5), 0 18px 40px rgba(0,0,0,0.65)',
+                      }
+                    : undefined
+                }
+              >
+                {/* Front TV face (screen bay + optional side control panel) */}
+                <div
+                  className={`flex flex-1 min-h-0 items-stretch ${
+                    tvFrame
+                      ? 'md:gap-3.5 md:rounded-[12px] md:border-[3px] md:border-[#2a1a10] md:bg-[#1e1814] md:p-2.5'
+                      : ''
+                  }`}
+                >
+                  {/* Live Game Screen Bay */}
+                  <div
+                    className={`relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[#14110f] ${
+                      tvFrame
+                        ? 'md:rounded-[14px] md:border-[3px] md:border-[#120e0b] md:ring-1 md:ring-[#3a3027]'
+                        : ''
+                    }`}
+                  >
+                    <iframe
+                      key={reloadKey}
+                      ref={iframeRef}
+                      src={emulatorSrc}
+                      title={game.title}
+                      allow="autoplay; fullscreen; gamepad"
+                      allowFullScreen
+                      onLoad={() => {
+                        iframeRef.current?.focus();
+                        iframeRef.current?.contentWindow?.focus();
+                      }}
+                      className="h-full w-full border-0 block bg-[#14110f]"
+                    />
+                  </div>
+
+                  {/* Classic Right-Side CRT Control Panel (desktop only when TV Frame is ON) */}
+                  {tvFrame && (
+                    <aside
+                      aria-hidden="true"
+                      className="pointer-events-none hidden md:flex w-20 lg:w-24 shrink-0 flex-col items-center justify-between rounded-[8px] border border-[#3a3027] bg-gradient-to-b from-[#2f2720] to-[#1e1915] py-5 px-2 select-none"
+                    >
+                      {/* VHF & UHF rotary tuning dials */}
+                      <div className="flex flex-col items-center gap-5">
+                        <div className="flex flex-col items-center">
+                          <div
+                            className="relative h-12 w-12 rounded-full border-[3px] border-[#120e0b] bg-[#3f352d]"
+                            style={{
+                              boxShadow:
+                                'inset 0 2px 0 rgba(255,248,234,0.2), 0 3px 6px rgba(0,0,0,0.65)',
+                            }}
+                          >
+                            <div className="absolute top-1.5 left-1/2 h-4 w-[3px] -translate-x-1/2 -rotate-30 rounded-full bg-[#e6a82e]" />
+                          </div>
+                          <span className="mt-1.5 font-pixel text-[8px] tracking-widest text-[#b7a68e]">
+                            VHF
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col items-center">
+                          <div
+                            className="relative h-10 w-10 rounded-full border-[3px] border-[#120e0b] bg-[#3a3129]"
+                            style={{
+                              boxShadow:
+                                'inset 0 2px 0 rgba(255,248,234,0.18), 0 3px 6px rgba(0,0,0,0.65)',
+                            }}
+                          >
+                            <div className="absolute top-1.5 left-1/2 h-3 w-[2.5px] -translate-x-1/2 rotate-45 rounded-full bg-[#d6c7b2]" />
+                          </div>
+                          <span className="mt-1.5 font-pixel text-[8px] tracking-widest text-[#9c8c76]">
+                            UHF
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Channel readout */}
+                      <div className="rounded border border-[#120e0b] bg-[#0e0b09] px-2.5 py-1 font-pixel text-[10px] text-[#e6a82e]">
+                        CH03
+                      </div>
+
+                      {/* Recessed speaker grille vents */}
+                      <div className="flex w-full flex-col gap-1.5 px-1.5">
+                        {[0, 1, 2, 3, 4, 5, 6].map((slot) => (
+                          <div
+                            key={slot}
+                            className="h-[3px] w-full rounded-full bg-[#0e0b09]"
+                            style={{ boxShadow: '0 0.5px 0 rgba(255,248,234,0.08)' }}
+                          />
+                        ))}
+                      </div>
+
+                      {/* Glowing power LED */}
+                      <div className="flex flex-col items-center gap-1.5">
+                        <span
+                          className="h-3 w-3 rounded-full bg-[#e54b27]"
+                          style={{ boxShadow: '0 0 10px rgba(229,75,39,0.9)' }}
+                        />
+                        <span className="font-pixel text-[7.5px] tracking-wider text-[#b7a68e]">
+                          POWER
+                        </span>
+                      </div>
+                    </aside>
+                  )}
+                </div>
+
+                {/* Lower Woodgrain Brand Strip */}
+                {tvFrame && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none hidden md:flex items-center justify-between px-3 pt-2 select-none"
+                  >
+                    <span className="font-pixel text-[9px] tracking-[0.2em] text-[#e6c79c]/80">
+                      RETROVISION 80
+                    </span>
+                    <div className="h-[3px] w-24 rounded-full bg-gradient-to-r from-[#e54b27] via-[#e6a82e] to-[#c2591a]" />
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
