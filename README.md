@@ -1,22 +1,86 @@
 # Atari Retro Hub
 
-مشغّل شخصي (PWA) لألعاب **NES / Famicom** و **Atari 2600** بواجهة عربية وإنجليزية (`RTL` / `LTR`) ودعم يد التحكم (**PS4 DualShock 4 / Xbox / USB / Bluetooth**) وأزرار اللمس على الهاتف.
+**Atari Retro Hub** هو مُشغّل ألعاب كلاسيكية شخصي (**PWA**) بواجهة عربية (`RTL`) وإنجليزية (`LTR`) مستوحاة من أجهزة **Atari 2600** و**Famicom** وتلفاز الثمانينات (**CRT**)، مصمّم للعمل بسلاسة على الكمبيوتر والهاتف مع دعم مباشر ليد التحكم وأزرار اللمس.
 
-> **ملاحظة مهمة (Zero ROMs):** لا يحتوي هذا المستودع أو التطبيق المنشور على أي ملفات ألعاب (`ROMs`). جميع الملفات التي تضيفها بصيغة `.nes` أو `.a26` أو `.bin` أو `.zip` تُحفظ محلياً داخل متصفح جهازك عبر **`IndexedDB`** فقط ولا تُرفع لأي خادم خارجي.
+> **مهم — خالٍ تماماً من ملفات الألعاب (100% ROM-Free):**
+> لا يحتوي هذا المستودع أو النسخة المنشورة على أي ملفات ألعاب (`ROMs`). جميع الألعاب التي تضيفها تُحفظ **محلياً داخل متصفح جهازك عبر `IndexedDB`** فقط وتُشغَّل محلياً عبر `URL.createObjectURL` دون رفعها إلى GitHub أو Vercel أو أي خادم خارجي.
 
-## Features / المزايا
-- **100% ROM-free & Private:** Import single ROMs or a `.zip` archive containing multiple games; everything stays locally in `IndexedDB`.
-- **Direct Gamepad Bridge:** Works seamlessly with PS4 DualShock 4, Xbox, and standard controllers on both menus (`Share / L2 = Select`, `Options / R2 = Start`) and gameplay (D-Pad + Left Analog Stick).
-- **Bilingual UI:** Instant toggle between Arabic (`RTL`) and English (`LTR`), plus Dark Atari and Light Famicom themes.
-- **PWA Ready:** Installable on desktop and mobile with offline caching via Service Worker.
+---
 
-## Local Development / التشغيل محلياً
+## الأنظمة والامتدادات المدعومة | Supported Consoles & Formats
+
+يعتمد التطبيق على محرك **[EmulatorJS](https://emulatorjs.org/)** مع النوى التالية:
+
+| النظام / Console | الامتدادات / Extensions | النواة / Core | نسبة العرض / Aspect Ratio | ملاحظات |
+| :--- | :--- | :--- | :--- | :--- |
+| **NES / Famicom** | `.nes` | `FCEUmm` | `4:3` | يدعم الشرائط المجمّعة (Multicarts) ويكشف رقم الـ `Mapper` تلقائياً |
+| **Game Boy Advance** | `.gba` | `mGBA` | `3:2` | يدعم أزرار الكتف `L1` / `R1` تلقائياً |
+| **Atari 2600** | `.a26`, `.bin` | `Stella 2014` | `4:3` | جميع أزرار الوجه تعمل كزر إطلاق (Fire) |
+| **الأرشيفات المضغوطة** | `.zip` | فك ضغط تلقائي (`JSZip`) | حسب الملف | يستخرج كل ملفات الألعاب المدعومة دفعة واحدة مع تصفية التكرارات |
+
+> **ملاحظة:** في أول تشغيل لكل نظام يحتاج المتصفح اتصالاً بالإنترنت لتحميل ملفات نواة **EmulatorJS** من `cdn.emulatorjs.org`.
+
+---
+
+## المزايا الرئيسية | Key Features
+
+- **خصوصية كاملة وتخزين محلي (`IndexedDB`):** استيراد ملفات منفردة أو أرشيف `.zip` واحد، مع كشف وتخطي التكرارات تلقائياً حسب اسم الملف.
+- **واجهة نوستالجيا على شكل شرائط وتلفاز قديم:**
+  - عرض الألعاب كشرائط بلاستيكية حقيقية تقف على رف كلاسيكي.
+  - شاشة معاينة على شكل تلفاز قديم (`RETROVISION 80`) مع هوائي علوي وأزرار `VHF`/`UHF`.
+  - **إطار تلفاز قديم أثناء اللعب وملء الشاشة** يتكيّف تلقائياً مع نسبة أبعاد كل جهاز (`4:3` / `3:2`) مع زر **إظهار / إخفاء فوري** دون إعادة تشغيل اللعبة (ويختفي تلقائياً على الهاتف لإتاحة كامل مساحة اللمس).
+- **تأثير خطوط الشاشة القديمة (`CRT Scanlines`)** قابل للتشغيل أو الإيقاف.
+- **دعم ثنائي اللغة (`العربية RTL` / `English LTR`)** وسمتان: **Atari Dark** و**Famicom Light**.
+- **تطبيق ويب تقدّمي (`PWA`):** قابل للتثبيت على الكمبيوتر والهاتف مع `Service Worker` لتسريع الفتح والعمل بدون إنترنت للملفات المخزنة مؤقتاً.
+- **تنظيم كامل:** البحث الفوري، الفرز حسب النظام، المفضلة، آخر ما تم لعبه، وحفظ التقدم (`Save / Load States`) من شريط المحاكي.
+
+---
+
+## التحكم ويد التحكم | Controls & Gamepad Bridge
+
+يدعم التطبيق **PS4 DualShock 4** و**Xbox** وأغلب أذرع التحكم **USB / Bluetooth** مباشرة عبر جسر **Gamepad API** المدمج (`D-Pad` + العصا اليسرى `Left Stick`):
+
+| الوظيفة | PS4 DualShock 4 | Xbox / Standard |
+| :--- | :--- | :--- |
+| الاتجاهات | `D-Pad` أو العصا اليسرى | `D-Pad` أو العصا اليسرى |
+| `SELECT` (التنقل في قوائم الشرائط) | `Share` أو `L2` أو `Touchpad` | `Back/View` أو `LT` |
+| `START` (بدء اللعبة المختارة) | `Options` أو `R2` | `Start/Menu` أو `RT` |
+| `A` (قفز / تأكيد) | `Cross (X)` | `A` |
+| `B` (إطلاق / جري) | `Circle (O)` أو `Square` | `B` أو `X` |
+| `L` / `R` (**GBA**) | `L1` / `R1` | `LB` / `RB` |
+| `Turbo A` / `Turbo B` (**NES**) | `Triangle` / `L1` / `R1` | `Y` / `LB` / `RB` |
+
+> **تلميح لتنشيط اليد في المتصفح:** إذا كانت اليد متصلة بجهازك وتظهر `Not Connected`، انقر داخل صفحة التطبيق ثم اضغط زر **`X`** أو **`A`** على اليد لتفعيلها (قيد خصوصية قياسي في المتصفحات).
+>
+> **تلميح لصوت PS4 على Windows:** عند توصيل يد PS4، قد يحوّل Windows مخرج الصوت تلقائياً إلى `Wireless Controller`. أرجعه إلى سماعاتك من أيقونة الصوت في شريط المهام.
+
+---
+
+## التشغيل محلياً والنشر على Vercel | Development & Deployment
+
+### محلياً
 ```bash
 npm install
 npm run dev
 ```
 
-## Build / البناء
+### البناء للإنتاج
 ```bash
 npm run build
 ```
+
+### النشر على Vercel
+1. اربط مستودع GitHub بحسابك على Vercel.
+2. سيتعرف Vercel تلقائياً على إعدادات **Vite** ويستخدم `vercel.json` لمنع التخزين المؤقت القديم لملف `sw.js`.
+3. بعد النشر، افتح الرابط على الكمبيوتر أو الهاتف وثبّته كـ **PWA** ثم استورد ألعابك مرة واحدة لكل جهاز.
+
+> **قيد معروف:** بما أن ملفات الألعاب تُحفظ داخل `IndexedDB`، فإنها تبقى على كل جهاز على حدة ولا تتزامن تلقائياً بين الكمبيوتر والهاتف، وتُحذف فقط إذا مسحت بيانات الموقع (`Site Data`) يدوياً.
+
+---
+
+## التقنيات المستخدمة | Tech Stack
+- **React 19 + TypeScript + Vite 6**
+- **Tailwind CSS v4**
+- **EmulatorJS** (`FCEUmm` / `mGBA` / `Stella 2014`)
+- **JSZip** (استيراد الأرشيفات) + **IndexedDB** (التخزين المحلي)
+- **Native Gamepad API** + **PWA Service Worker**

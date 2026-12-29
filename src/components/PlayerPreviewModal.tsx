@@ -47,8 +47,33 @@ export function PlayerPreviewModal({
   const [romError, setRomError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [stageNode, setStageNode] = useState<HTMLDivElement | null>(null);
+  const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
 
   const isPlayable = Boolean(game?.romUrl || game?.isUserImported);
+
+  useEffect(() => {
+    if (!stageNode) return;
+    const measure = () => {
+      const rect = stageNode.getBoundingClientRect();
+      setStageSize((prev) =>
+        Math.abs(prev.width - rect.width) < 1 && Math.abs(prev.height - rect.height) < 1
+          ? prev
+          : { width: rect.width, height: rect.height }
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(stageNode);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [stageNode]);
 
   useEffect(() => {
     if (!game) {
@@ -125,6 +150,19 @@ export function PlayerPreviewModal({
         game.system
       )}&name=${encodeURIComponent(game.title)}&scanlines=${scanlines ? '1' : '0'}&lang=${lang}`
     : null;
+
+  // Compute exact pixel dimensions for the curved CRT screen bay so the woodgrain
+  // cabinet wraps tightly around the console's native aspect ratio with zero overflow.
+  const useDesktopTvFrame = tvFrame && stageSize.width >= 768 && stageSize.height > 0;
+  const aspectRatio = game.system === 'gba' ? 3 / 2 : 4 / 3;
+  let screenStyle: { width: number; height: number } | undefined;
+  if (useDesktopTvFrame) {
+    const availH = Math.max(220, stageSize.height - 140);
+    const availW = Math.max(300, stageSize.width - 236);
+    const screenH = Math.floor(Math.min(availH, availW / aspectRatio));
+    const screenW = Math.floor(screenH * aspectRatio);
+    screenStyle = { width: screenW, height: screenH };
+  }
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -285,24 +323,25 @@ export function PlayerPreviewModal({
 
           {emulatorSrc && !loadingRom && !romError && (
             <div
+              ref={setStageNode}
               dir="ltr"
-              className={`relative flex flex-1 min-h-0 w-full items-center justify-center transition-all duration-200 ${
-                tvFrame ? 'md:p-5 lg:p-6 bg-[#0e0c0a]' : 'p-0 bg-[#14110f]'
+              className={`relative flex flex-1 min-h-0 w-full items-center justify-center overflow-hidden ${
+                useDesktopTvFrame ? 'p-5 lg:p-6 bg-[#0e0c0a]' : 'p-0 bg-[#14110f]'
               }`}
               onClick={() => {
                 iframeRef.current?.focus();
                 iframeRef.current?.contentWindow?.focus();
               }}
             >
-              {/* Woodgrain 1980s CRT TV Cabinet wrapper — hugs console aspect ratio (4:3 NES/2600, 3:2 GBA) with no black sidebars */}
+              {/* Woodgrain 1980s CRT TV Cabinet wrapper — DOM node stays stable so toggling never restarts the game */}
               <div
-                className={`flex flex-col transition-all duration-200 ${
-                  tvFrame
-                    ? 'h-full w-full md:w-fit md:max-w-full md:rounded-[20px] md:border-[5px] md:border-[#362012] md:p-3.5 md:pb-2.5'
+                className={`flex flex-col ${
+                  useDesktopTvFrame
+                    ? 'inline-flex rounded-[20px] border-[5px] border-[#362012] p-3.5 pb-2.5'
                     : 'h-full w-full'
                 }`}
                 style={
-                  tvFrame
+                  useDesktopTvFrame
                     ? {
                         background:
                           'repeating-linear-gradient(to bottom, #633c22 0px, #59341d 3px, #4e2d18 6px, #5f3920 9px)',
@@ -314,21 +353,20 @@ export function PlayerPreviewModal({
               >
                 {/* Front TV face (screen bay + optional side control panel) */}
                 <div
-                  className={`flex flex-1 min-h-0 items-stretch ${
-                    tvFrame
-                      ? 'md:gap-3.5 md:rounded-[12px] md:border-[3px] md:border-[#2a1a10] md:bg-[#1e1814] md:p-2.5'
-                      : ''
+                  className={`flex items-stretch ${
+                    useDesktopTvFrame
+                      ? 'gap-3.5 rounded-[12px] border-[3px] border-[#2a1a10] bg-[#1e1814] p-2.5'
+                      : 'flex-1 min-h-0 h-full w-full'
                   }`}
                 >
                   {/* Live Game Screen Bay */}
                   <div
-                    className={`relative min-w-0 min-h-0 overflow-hidden bg-[#14110f] ${
-                      tvFrame
-                        ? `flex-1 md:flex-none md:h-full md:w-auto md:max-w-[calc(100vw-11rem)] ${
-                            game.system === 'gba' ? 'md:aspect-[3/2]' : 'md:aspect-[4/3]'
-                          } md:rounded-[14px] md:border-[3px] md:border-[#120e0b] md:ring-1 md:ring-[#3a3027]`
+                    className={`relative overflow-hidden bg-[#14110f] ${
+                      useDesktopTvFrame
+                        ? 'shrink-0 rounded-[14px] border-[3px] border-[#120e0b] ring-1 ring-[#3a3027]'
                         : 'flex-1 h-full w-full'
                     }`}
+                    style={screenStyle}
                   >
                     <iframe
                       key={reloadKey}
@@ -346,10 +384,10 @@ export function PlayerPreviewModal({
                   </div>
 
                   {/* Classic Right-Side CRT Control Panel (desktop only when TV Frame is ON) */}
-                  {tvFrame && (
+                  {useDesktopTvFrame && (
                     <aside
                       aria-hidden="true"
-                      className="pointer-events-none hidden md:flex w-20 lg:w-24 shrink-0 flex-col items-center justify-between rounded-[8px] border border-[#3a3027] bg-gradient-to-b from-[#2f2720] to-[#1e1915] py-5 px-2 select-none"
+                      className="pointer-events-none flex w-24 shrink-0 flex-col items-center justify-between rounded-[8px] border border-[#3a3027] bg-gradient-to-b from-[#2f2720] to-[#1e1915] py-5 px-2 select-none"
                     >
                       {/* VHF & UHF rotary tuning dials */}
                       <div className="flex flex-col items-center gap-5">
@@ -415,10 +453,10 @@ export function PlayerPreviewModal({
                 </div>
 
                 {/* Lower Woodgrain Brand Strip */}
-                {tvFrame && (
+                {useDesktopTvFrame && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none hidden md:flex items-center justify-between px-3 pt-2 select-none"
+                    className="pointer-events-none flex items-center justify-between px-3 pt-2 select-none"
                   >
                     <span className="font-pixel text-[9px] tracking-[0.2em] text-[#e6c79c]/80">
                       RETROVISION 80
