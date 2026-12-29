@@ -1,4 +1,4 @@
-import { Gamepad2, Languages, Monitor, Moon, Sun, Tv } from 'lucide-react';
+import { Gamepad2, Info, Languages, Monitor, Moon, Sun, Tv } from 'lucide-react';
 import { useGamepadStatus } from '../hooks/useGamepadStatus';
 import { TRANSLATIONS, type Language } from '../i18n';
 
@@ -105,6 +105,12 @@ export function SettingsView({
               </div>
             );
           })}
+        </div>
+
+        {/* Wake-up tip note */}
+        <div className="mt-3.5 flex items-start gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" strokeWidth={1.75} />
+          <span>{t.gamepadWakeTip}</span>
         </div>
       </section>
 

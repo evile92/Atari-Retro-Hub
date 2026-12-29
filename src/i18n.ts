@@ -108,6 +108,7 @@ export interface Translations {
   gamepadDetectedPrefix: string;
   gamepadDetectedSuffix: string;
   gamepadConnectHint: string;
+  gamepadWakeTip: string;
   displayHeading: string;
   themeLabel: string;
   themeHint: string;
@@ -240,6 +241,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     gamepadDetectedSuffix: 'اضغط أي زر لاختبار الاستجابة.',
     gamepadConnectHint:
       'وصّل يد التحكم عبر USB أو Bluetooth ثم اضغط أي زر عليها ليتم التعرف عليها تلقائياً داخل المتصفح.',
+    gamepadWakeTip:
+      'تلميح: إذا كانت اليد متصلة بالجهاز ولم تظهر هنا، انقر داخل الصفحة ثم اضغط زر X أو A على اليد لتنشيطها في المتصفح.',
     displayHeading: 'المظهر والعرض',
     themeLabel: 'سمة الواجهة',
     themeHint: 'الوضع الداكن مثالي لجلسات اللعب الطويلة',
@@ -370,6 +373,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     gamepadDetectedSuffix: 'Press any button to test input.',
     gamepadConnectHint:
       'Connect your controller via USB or Bluetooth, then press any button for automatic browser detection.',
+    gamepadWakeTip:
+      'Tip: If your controller is already paired but shows Not Connected, click anywhere on the page and press X or A on the controller to wake it up.',
     displayHeading: 'Display & Language',
     themeLabel: 'Interface Theme',
     themeHint: 'Dark mode is comfortable for longer play sessions',
