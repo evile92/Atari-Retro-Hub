@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Languages, Moon, Search, Sun, X } from 'lucide-react';
-import { AtariEmblem } from './CartridgeArt';
 import { TRANSLATIONS, type Language } from '../i18n';
 
 export type TopNavTab = 'home' | 'games' | 'favorites' | 'settings';
@@ -47,7 +46,11 @@ export function TopBar({
           onClick={() => onTabChange('games')}
           className="flex shrink-0 items-center gap-2.5 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] rounded-lg"
         >
-          <AtariEmblem className="w-8 h-8 shrink-0" />
+          <img
+            src="/logo.png"
+            alt="Atari Retro Hub"
+            className="h-9 w-9 shrink-0 object-contain"
+          />
           <div className="leading-tight">
             <div className="font-pixel text-xs sm:text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap">
               <bdi dir="ltr">ATARI RETRO HUB</bdi>

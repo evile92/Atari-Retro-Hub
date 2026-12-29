@@ -1,5 +1,12 @@
-const CACHE_NAME = 'atari-retro-hub-v2';
-const PRECACHE_ASSETS = ['/manifest.webmanifest', '/icon.svg', '/emulator.html'];
+const CACHE_NAME = 'atari-retro-hub-v3';
+const PRECACHE_ASSETS = [
+  '/manifest.webmanifest',
+  '/logo.png',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/favicon.png',
+  '/emulator.html',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -39,11 +46,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for versioned Vite bundles, manifest, and icon
+  // Cache-first for versioned Vite bundles and brand/icon assets
   if (
     url.pathname.startsWith('/assets/') ||
-    url.pathname === '/manifest.webmanifest' ||
-    url.pathname === '/icon.svg'
+    url.pathname === '/logo.png' ||
+    url.pathname === '/icon-192.png' ||
+    url.pathname === '/icon-512.png' ||
+    url.pathname === '/icon-maskable-512.png' ||
+    url.pathname === '/apple-touch-icon.png' ||
+    url.pathname === '/favicon.png'
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -60,8 +71,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with offline cache fallback for navigations & emulator host page
-  if (request.mode === 'navigate' || url.pathname === '/emulator.html') {
+  // Network-first with offline cache fallback for navigations, manifest & emulator host page
+  if (
+    request.mode === 'navigate' ||
+    url.pathname === '/manifest.webmanifest' ||
+    url.pathname === '/emulator.html'
+  ) {
     event.respondWith(
       fetch(request)
         .then((response) => {

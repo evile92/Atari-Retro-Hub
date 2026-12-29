@@ -1,6 +1,9 @@
-# Atari Retro Hub
-
-[English](#english) • [العربية](#العربية) • [Screenshots / المعاينة](#screenshots--معاينة-الواجهة)
+<div align="center">
+  <img src="public/logo.png" alt="Atari Retro Hub" width="140" />
+  <h1>Atari Retro Hub</h1>
+  <p><strong>Live Preview / المعاينة الحية:</strong> <a href="https://atari-retro-hub.vercel.app">https://atari-retro-hub.vercel.app</a></p>
+  <p><a href="#english">English</a> • <a href="#العربية">العربية</a> • <a href="#screenshots--معاينة-الواجهة">Screenshots / المعاينة</a></p>
+</div>
 
 ---
 
@@ -20,6 +23,8 @@
 ## English
 
 **Atari Retro Hub** is a personal retro game launcher (**PWA**) featuring an English (`LTR`) and Arabic (`RTL`) interface inspired by the **Atari 2600**, **Famicom**, and 1980s **CRT** televisions. It is designed to run smoothly on desktop and mobile with direct support for gamepads and touch controls.
+
+**Live Demo:** [https://atari-retro-hub.vercel.app](https://atari-retro-hub.vercel.app)
 
 > **Important — 100% ROM-Free:**
 > This repository and its deployed build contain no game files (`ROMs`). Every game you add is saved **locally inside your browser's `IndexedDB`** and launched locally via `URL.createObjectURL`—never uploaded to GitHub, Vercel, or any external server.
@@ -99,6 +104,8 @@ npm run build
 ## العربية
 
 **Atari Retro Hub** هو مُشغّل ألعاب كلاسيكية شخصي (**PWA**) بواجهة عربية (`RTL`) وإنجليزية (`LTR`) مستوحاة من أجهزة **Atari 2600** و**Famicom** وتلفاز الثمانينات (**CRT**)، مصمّم للعمل بسلاسة على الكمبيوتر والهاتف مع دعم مباشر ليد التحكم وأزرار اللمس.
+
+**المعاينة الحية:** [https://atari-retro-hub.vercel.app](https://atari-retro-hub.vercel.app)
 
 > **مهم — خالٍ تماماً من ملفات الألعاب (100% ROM-Free):**
 > لا يحتوي هذا المستودع أو النسخة المنشورة على أي ملفات ألعاب (`ROMs`). جميع الألعاب التي تضيفها تُحفظ **محلياً داخل متصفح جهازك عبر `IndexedDB`** فقط وتُشغَّل محلياً عبر `URL.createObjectURL` دون رفعها إلى GitHub أو Vercel أو أي خادم خارجي.

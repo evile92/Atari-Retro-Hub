@@ -1,6 +1,6 @@
 {
-  "name": "Atari Retro Hub - مُشغّل ألعاب الأتاري",
-  "short_name": "Atari Hub",
+  "name": "Atari Retro Hub",
+  "short_name": "Atari Retro Hub",
   "description": "مكتبة ومُشغّل شخصي لألعاب الأتاري والفاميكوم مع دعم يد التحكم.",
   "lang": "ar",
   "dir": "rtl",
@@ -11,10 +11,22 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
