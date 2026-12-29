@@ -88,6 +88,9 @@ export interface Translations {
   playerTvFrame: string;
   playerTvFrameHide: string;
   playerTvFrameShow: string;
+  playerShellClassic: string;
+  playerShellCharcoal: string;
+  playerShellToggleTitle: string;
   playerControls: string;
   playerEnterFs: string;
   playerExitFs: string;
@@ -224,6 +227,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playerTvFrame: 'إطار التلفاز',
     playerTvFrameHide: 'إخفاء إطار التلفاز',
     playerTvFrameShow: 'إظهار إطار التلفاز',
+    playerShellClassic: 'غيم بوي كلاسيكي',
+    playerShellCharcoal: 'فحمي برتقالي',
+    playerShellToggleTitle: 'تبديل لون إطار اليد',
     playerControls: 'التحكم',
     playerEnterFs: 'ملء الشاشة',
     playerExitFs: 'إنهاء ملء الشاشة',
@@ -362,6 +368,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playerTvFrame: 'TV Frame',
     playerTvFrameHide: 'Hide TV Frame',
     playerTvFrameShow: 'Show TV Frame',
+    playerShellClassic: 'Classic Game Boy',
+    playerShellCharcoal: 'Charcoal & Gold',
+    playerShellToggleTitle: 'Switch handheld shell theme',
     playerControls: 'Controls',
     playerEnterFs: 'Fullscreen',
     playerExitFs: 'Exit Fullscreen',

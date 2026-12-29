@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   FolderPlus,
@@ -6,6 +6,7 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  Palette,
   RotateCcw,
   Settings,
   Tv,
@@ -15,6 +16,13 @@ import type { GameItem } from '../data/games';
 import { CrtPreviewScreen } from './CartridgeArt';
 import { getRomBlob } from '../utils/romStorage';
 import { TRANSLATIONS, type Language } from '../i18n';
+import {
+  HandheldActionCluster,
+  HandheldDPad,
+  HandheldMetaButtons,
+  HandheldShoulderButton,
+  type HandheldShellTheme,
+} from './MobileHandheldControls';
 
 interface PlayerPreviewModalProps {
   lang: Language;
@@ -47,6 +55,26 @@ export function PlayerPreviewModal({
   const [romError, setRomError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mobileFsActive, setMobileFsActive] = useState(false);
+  const nativeFsSucceededRef = useRef(false);
+  const [shellTheme, setShellTheme] = useState<HandheldShellTheme>(() => {
+    try {
+      const saved = window.localStorage.getItem('atari_hub_handheld_theme');
+      return saved === 'charcoal' ? 'charcoal' : 'classic';
+    } catch {
+      return 'classic';
+    }
+  });
+  const [viewport, setViewport] = useState<{ w: number; h: number; isCoarse: boolean }>(() => {
+    if (typeof window === 'undefined') {
+      return { w: 1024, h: 768, isCoarse: false };
+    }
+    return {
+      w: window.innerWidth,
+      h: window.innerHeight,
+      isCoarse: window.matchMedia?.('(pointer: coarse)').matches ?? false,
+    };
+  });
   const [stageNode, setStageNode] = useState<HTMLDivElement | null>(null);
   const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
     width: 0,
@@ -54,6 +82,95 @@ export function PlayerPreviewModal({
   });
 
   const isPlayable = Boolean(game?.romUrl || game?.isUserImported);
+  const useMobileHandheld =
+    viewport.w < 768 || (viewport.isCoarse && Math.min(viewport.w, viewport.h) < 620);
+  const isNativeLandscape = useMobileHandheld && viewport.w > viewport.h;
+  const isCssRotatedLandscape = useMobileHandheld && mobileFsActive && viewport.h >= viewport.w;
+  const isHandheldLandscape = isNativeLandscape || isCssRotatedLandscape;
+
+  const sendEmulatorMessage = useCallback((msg: Record<string, unknown>) => {
+    try {
+      iframeRef.current?.contentWindow?.postMessage(msg, window.location.origin);
+    } catch {
+      // Ignore postMessage failures before iframe is ready
+    }
+  }, []);
+
+  const handleHandheldInput = useCallback(
+    (key: number, pressed: boolean) => {
+      sendEmulatorMessage({ type: 'ejs-input', key, pressed });
+    },
+    [sendEmulatorMessage]
+  );
+
+  const toggleShellTheme = useCallback(() => {
+    setShellTheme((prev) => {
+      const next: HandheldShellTheme = prev === 'classic' ? 'charcoal' : 'classic';
+      try {
+        window.localStorage.setItem('atari_hub_handheld_theme', next);
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const updateViewport = () => {
+      setViewport({
+        w: window.innerWidth,
+        h: window.innerHeight,
+        isCoarse: window.matchMedia?.('(pointer: coarse)').matches ?? false,
+      });
+    };
+    updateViewport();
+    const mq = window.matchMedia?.('(pointer: coarse)');
+    window.addEventListener('resize', updateViewport);
+    window.addEventListener('orientationchange', updateViewport);
+    mq?.addEventListener?.('change', updateViewport);
+    return () => {
+      window.removeEventListener('resize', updateViewport);
+      window.removeEventListener('orientationchange', updateViewport);
+      mq?.removeEventListener?.('change', updateViewport);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!game) {
+      setMobileFsActive(false);
+      nativeFsSucceededRef.current = false;
+      sendEmulatorMessage({ type: 'ejs-release-all' });
+    }
+  }, [game, sendEmulatorMessage]);
+
+  useEffect(() => {
+    if (!game) return;
+    sendEmulatorMessage({ type: 'ejs-handheld-mode', enabled: useMobileHandheld });
+  }, [game, useMobileHandheld, sendEmulatorMessage]);
+
+  useEffect(() => {
+    if (!game) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data && event.data.type === 'ejs-started') {
+        sendEmulatorMessage({ type: 'ejs-handheld-mode', enabled: useMobileHandheld });
+      }
+    };
+    const onReleaseAll = () => {
+      sendEmulatorMessage({ type: 'ejs-release-all' });
+    };
+    const onVisibility = () => {
+      if (document.hidden) onReleaseAll();
+    };
+    window.addEventListener('message', onMessage);
+    window.addEventListener('blur', onReleaseAll);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.removeEventListener('blur', onReleaseAll);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [game, useMobileHandheld, sendEmulatorMessage]);
 
   useEffect(() => {
     if (!stageNode) return;
@@ -129,11 +246,26 @@ export function PlayerPreviewModal({
     if (!game) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.fullscreenElement) {
+        if (mobileFsActive) {
+          setMobileFsActive(false);
+          try {
+            (screen.orientation as { unlock?: () => void } | undefined)?.unlock?.();
+          } catch {}
+          return;
+        }
         onClose();
       }
     };
     const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      if (!active && nativeFsSucceededRef.current) {
+        nativeFsSucceededRef.current = false;
+        setMobileFsActive(false);
+        try {
+          (screen.orientation as { unlock?: () => void } | undefined)?.unlock?.();
+        } catch {}
+      }
     };
     window.addEventListener('keydown', onKey);
     document.addEventListener('fullscreenchange', onFsChange);
@@ -141,7 +273,7 @@ export function PlayerPreviewModal({
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('fullscreenchange', onFsChange);
     };
-  }, [game, onClose]);
+  }, [game, onClose, mobileFsActive]);
 
   if (!game) return null;
 
@@ -153,7 +285,7 @@ export function PlayerPreviewModal({
 
   // Compute exact pixel dimensions for the curved CRT screen bay so the woodgrain
   // cabinet wraps tightly around the console's native aspect ratio with zero overflow.
-  const useDesktopTvFrame = tvFrame && stageSize.width >= 768 && stageSize.height > 0;
+  const useDesktopTvFrame = !useMobileHandheld && tvFrame && stageSize.width >= 768 && stageSize.height > 0;
   const aspectRatio = game.system === 'gba' ? 3 / 2 : 4 / 3;
   let screenStyle: { width: number; height: number } | undefined;
   if (useDesktopTvFrame) {
@@ -164,27 +296,89 @@ export function PlayerPreviewModal({
     screenStyle = { width: screenW, height: screenH };
   }
 
+  const isCharcoalShell = shellTheme === 'charcoal';
+  const showLandscapeShell = useMobileHandheld && isHandheldLandscape;
+  const showPortraitShell = useMobileHandheld && !isHandheldLandscape;
+  const fsActive = isFullscreen || mobileFsActive;
+
   const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
+    const orientationApi = screen.orientation as
+      | { lock?: (orientation: string) => Promise<void>; unlock?: () => void }
+      | undefined;
+
+    if (!fsActive) {
+      if (useMobileHandheld) {
+        setMobileFsActive(true);
+      }
       const target = containerRef.current || document.documentElement;
-      target.requestFullscreen?.().catch(() => {});
+      if (typeof target.requestFullscreen === 'function') {
+        target
+          .requestFullscreen()
+          .then(() => {
+            nativeFsSucceededRef.current = true;
+            if (useMobileHandheld) {
+              orientationApi?.lock?.('landscape')?.catch(() => {});
+            }
+          })
+          .catch(() => {
+            nativeFsSucceededRef.current = false;
+            if (useMobileHandheld) {
+              orientationApi?.lock?.('landscape')?.catch(() => {});
+            }
+          });
+      } else if (useMobileHandheld) {
+        orientationApi?.lock?.('landscape')?.catch(() => {});
+      }
     } else {
-      document.exitFullscreen?.().catch(() => {});
+      setMobileFsActive(false);
+      nativeFsSucceededRef.current = false;
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+      try {
+        orientationApi?.unlock?.();
+      } catch {}
     }
   };
+
+  const handheldShellStyle: React.CSSProperties | undefined = useMobileHandheld
+    ? isCharcoalShell
+      ? {
+          background: 'linear-gradient(160deg, #25201c 0%, #1a1613 60%, #14110e 100%)',
+          boxShadow:
+            'inset 0 2px 1px rgba(255,248,234,0.08), inset 0 -4px 8px rgba(0,0,0,0.45), 0 14px 32px rgba(0,0,0,0.65)',
+        }
+      : {
+          background: 'linear-gradient(160deg, #d8d3c8 0%, #c4beb0 60%, #b3ac9d 100%)',
+          boxShadow:
+            'inset 0 2px 1px rgba(255,255,255,0.65), inset 0 -4px 6px rgba(0,0,0,0.25), 0 14px 32px rgba(0,0,0,0.55)',
+        }
+    : undefined;
+
+  const handheldBezelStyle: React.CSSProperties | undefined = useMobileHandheld
+    ? isCharcoalShell
+      ? {
+          background: 'linear-gradient(180deg, #1b1714 0%, #110e0c 100%)',
+          boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.8)',
+        }
+      : {
+          background: 'linear-gradient(180deg, #3c3a40 0%, #2a282e 100%)',
+          boxShadow: 'inset 0 2px 5px rgba(0,0,0,0.65)',
+        }
+    : undefined;
 
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 flex flex-col bg-[#0e0c0a] text-[#f5ebd6]"
+      className="fixed inset-0 z-50 flex flex-col bg-[#0e0c0a] text-[#f5ebd6] overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={`${t.playerTitlePrefix} ${game.title}`}
     >
-      {/* Top toolbar */}
-      <div className="shrink-0 bg-[#181411]">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 sm:px-4 py-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
+      {/* Top toolbar (hidden during mobile landscape handheld mode to maximize screen height) */}
+      <div className={`shrink-0 bg-[#181411] ${showLandscapeShell ? 'hidden' : ''}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={onClose}
@@ -222,6 +416,27 @@ export function PlayerPreviewModal({
               <Gamepad2 className="h-3.5 w-3.5" strokeWidth={1.75} />
               {gamepadConnected ? t.playerPadConnected : t.playerPadFallback}
             </span>
+
+            {isPlayable && emulatorSrc && useMobileHandheld && (
+              <button
+                type="button"
+                onClick={toggleShellTheme}
+                aria-label={t.playerShellToggleTitle}
+                title={`${t.playerShellToggleTitle}: ${
+                  isCharcoalShell ? t.playerShellCharcoal : t.playerShellClassic
+                }`}
+                className={`flex h-8 items-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold transition-colors ${
+                  isCharcoalShell
+                    ? 'border-[#e6a82e]/60 bg-[#e6a82e]/15 text-[#f5c762]'
+                    : 'border-[#8c8679] bg-[#d8d3c8] text-[#2a282e]'
+                }`}
+              >
+                <Palette className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                <span className="hidden xs:inline">
+                  {isCharcoalShell ? t.playerShellCharcoal : t.playerShellClassic}
+                </span>
+              </button>
+            )}
 
             {isPlayable && emulatorSrc && (
               <>
@@ -266,11 +481,11 @@ export function PlayerPreviewModal({
             <button
               type="button"
               onClick={toggleFullscreen}
-              aria-label={isFullscreen ? t.playerExitFs : t.playerEnterFs}
-              title={isFullscreen ? t.playerExitFs : t.playerEnterFs}
+              aria-label={fsActive ? t.playerExitFs : t.playerEnterFs}
+              title={fsActive ? t.playerExitFs : t.playerEnterFs}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3a3027] bg-[#241e19] text-[#f5ebd6] hover:bg-[#302822] transition-colors"
             >
-              {isFullscreen ? (
+              {fsActive ? (
                 <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
               ) : (
                 <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -326,20 +541,33 @@ export function PlayerPreviewModal({
               ref={setStageNode}
               dir="ltr"
               className={`relative flex flex-1 min-h-0 w-full items-center justify-center overflow-hidden ${
-                useDesktopTvFrame ? 'p-5 lg:p-6 bg-[#0e0c0a]' : 'p-0 bg-[#14110f]'
+                useDesktopTvFrame
+                  ? 'p-5 lg:p-6 bg-[#0e0c0a]'
+                  : showPortraitShell
+                    ? 'p-2.5 sm:p-4 bg-[#0e0c0a]'
+                    : 'p-0 bg-[#14110f]'
               }`}
               onClick={() => {
+                if (useMobileHandheld) return;
                 iframeRef.current?.focus();
                 iframeRef.current?.contentWindow?.focus();
               }}
             >
-              {/* Woodgrain 1980s CRT TV Cabinet wrapper — DOM node stays stable so toggling never restarts the game */}
+              {/* Single stable wrapper across Desktop TV Frame, Mobile Portrait Game Boy, and Mobile Landscape Handheld so toggling never unmounts/restarts the iframe */}
               <div
-                className={`flex flex-col ${
+                className={
                   useDesktopTvFrame
-                    ? 'inline-flex rounded-[20px] border-[5px] border-[#362012] p-3.5 pb-2.5'
-                    : 'h-full w-full'
-                }`}
+                    ? 'inline-flex flex-col rounded-[20px] border-[5px] border-[#362012] p-3.5 pb-2.5'
+                    : showLandscapeShell
+                      ? `grid grid-cols-[minmax(112px,1fr)_minmax(0,2.2fr)_minmax(112px,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 px-3 py-2 ${
+                          isCssRotatedLandscape ? 'z-[60] rounded-none' : 'h-full w-full rounded-none'
+                        } ${isCharcoalShell ? 'border-0' : 'border-2 border-[#8c8679]'}`
+                      : showPortraitShell
+                        ? `grid grid-cols-2 grid-rows-[auto_1fr_auto] w-full h-full max-w-[430px] rounded-t-[20px] rounded-bl-[20px] rounded-br-[44px] border-2 px-3.5 pt-3 pb-4 ${
+                            isCharcoalShell ? 'border-[#3a3027]' : 'border-[#8c8679]'
+                          }`
+                        : 'flex flex-col h-full w-full'
+                }
                 style={
                   useDesktopTvFrame
                     ? {
@@ -348,25 +576,136 @@ export function PlayerPreviewModal({
                         boxShadow:
                           'inset 0 2px 0 rgba(255,228,196,0.22), inset 0 -4px 0 rgba(20,10,4,0.5), 0 18px 40px rgba(0,0,0,0.65)',
                       }
-                    : undefined
+                    : isCssRotatedLandscape
+                      ? {
+                          ...handheldShellStyle,
+                          position: 'fixed',
+                          top: '50%',
+                          left: '50%',
+                          width: '100dvh',
+                          height: '100dvw',
+                          transform: 'translate(-50%, -50%) rotate(90deg)',
+                          transformOrigin: 'center center',
+                        }
+                      : handheldShellStyle
                 }
               >
-                {/* Front TV face (screen bay + optional side control panel) */}
+                {/* Landscape inline mini utility bar */}
+                {showLandscapeShell && (
+                  <div className="col-span-3 row-start-1 flex items-center justify-between gap-2 px-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full bg-[#e54b27]"
+                        style={{ boxShadow: '0 0 6px #e54b27' }}
+                      />
+                      <span
+                        className={`font-pixel text-[10px] tracking-[0.14em] truncate ${
+                          isCharcoalShell ? 'text-[#e6a82e]' : 'text-[#47433c]'
+                        }`}
+                      >
+                        {game.title}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={toggleShellTheme}
+                        aria-label={t.playerShellToggleTitle}
+                        title={t.playerShellToggleTitle}
+                        className={`flex h-7 items-center gap-1 rounded-md border px-2 text-[10px] font-bold transition-colors ${
+                          isCharcoalShell
+                            ? 'border-[#e6a82e]/60 bg-[#e6a82e]/15 text-[#f5c762]'
+                            : 'border-[#8c8679] bg-[#2a282e] text-[#f5ebd6]'
+                        }`}
+                      >
+                        <Palette className="h-3 w-3" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReloadKey((k) => k + 1)}
+                        aria-label={t.playerRestart}
+                        title={t.playerRestart}
+                        className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+                          isCharcoalShell
+                            ? 'border-[#3a3027] bg-[#241e19] text-[#f5ebd6]'
+                            : 'border-[#777166] bg-[#2a282e] text-[#f5ebd6]'
+                        }`}
+                      >
+                        <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (fsActive) {
+                            toggleFullscreen();
+                          } else {
+                            onClose();
+                          }
+                        }}
+                        aria-label={fsActive ? t.playerExitFs : t.playerCloseAria}
+                        className="flex h-7 items-center gap-1 rounded-md bg-[#e54b27] px-2 text-[10px] font-bold text-[#fff8ea]"
+                      >
+                        {fsActive ? (
+                          <Minimize2 className="h-3 w-3" strokeWidth={2} />
+                        ) : (
+                          <X className="h-3 w-3" strokeWidth={2} />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Screen Bezel / Front TV face — always stays mounted with the single iframe inside */}
                 <div
-                  className={`flex items-stretch ${
+                  className={
                     useDesktopTvFrame
-                      ? 'gap-3.5 rounded-[12px] border-[3px] border-[#2a1a10] bg-[#1e1814] p-2.5'
-                      : 'flex-1 min-h-0 h-full w-full'
-                  }`}
+                      ? 'flex items-stretch gap-3.5 rounded-[12px] border-[3px] border-[#2a1a10] bg-[#1e1814] p-2.5'
+                      : showLandscapeShell
+                        ? 'col-start-2 row-start-2 flex h-full w-full min-h-0 flex-col items-center justify-center rounded-[12px] p-2'
+                        : showPortraitShell
+                          ? 'col-span-2 row-start-1 flex flex-col rounded-t-[12px] rounded-bl-[12px] rounded-br-[28px] p-2.5 pt-2'
+                          : 'flex flex-1 min-h-0 h-full w-full items-stretch'
+                  }
+                  style={handheldBezelStyle}
                 >
+                  {/* Handheld top bezel status strip */}
+                  {useMobileHandheld && !showLandscapeShell && (
+                    <div className="mb-1.5 flex items-center justify-between px-1 select-none">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="h-2 w-2 rounded-full bg-[#e54b27]"
+                          style={{ boxShadow: '0 0 6px rgba(229,75,39,0.9)' }}
+                        />
+                        <span
+                          className={`text-[8px] font-bold tracking-[0.16em] ${
+                            isCharcoalShell ? 'text-[#c5b69e]' : 'text-[#a5a0ac]'
+                          }`}
+                        >
+                          BATTERY
+                        </span>
+                      </div>
+                      <div className="retro-stripe !h-[3px] w-20 rounded-full" aria-hidden="true" />
+                    </div>
+                  )}
+
                   {/* Live Game Screen Bay */}
                   <div
-                    className={`relative overflow-hidden bg-[#14110f] ${
+                    className={
                       useDesktopTvFrame
-                        ? 'shrink-0 rounded-[14px] border-[3px] border-[#120e0b] ring-1 ring-[#3a3027]'
-                        : 'flex-1 h-full w-full'
-                    }`}
-                    style={screenStyle}
+                        ? 'relative shrink-0 overflow-hidden rounded-[14px] border-[3px] border-[#120e0b] bg-[#14110f] ring-1 ring-[#3a3027]'
+                        : showLandscapeShell
+                          ? 'relative h-full max-h-full max-w-full overflow-hidden rounded-[6px] border-2 border-[#120e0b] bg-[#14110f]'
+                          : showPortraitShell
+                            ? 'relative w-full overflow-hidden rounded-[6px] border-2 border-[#120e0b] bg-[#14110f]'
+                            : 'relative flex-1 h-full w-full overflow-hidden bg-[#14110f]'
+                    }
+                    style={
+                      useDesktopTvFrame
+                        ? screenStyle
+                        : showPortraitShell || showLandscapeShell
+                          ? { aspectRatio: game.system === 'gba' ? '3 / 2' : '4 / 3' }
+                          : undefined
+                    }
                   >
                     <iframe
                       key={reloadKey}
@@ -376,12 +715,27 @@ export function PlayerPreviewModal({
                       allow="autoplay; fullscreen; gamepad"
                       allowFullScreen
                       onLoad={() => {
-                        iframeRef.current?.focus();
-                        iframeRef.current?.contentWindow?.focus();
+                        sendEmulatorMessage({ type: 'ejs-handheld-mode', enabled: useMobileHandheld });
+                        if (!useMobileHandheld) {
+                          iframeRef.current?.focus();
+                          iframeRef.current?.contentWindow?.focus();
+                        }
                       }}
                       className="h-full w-full border-0 block bg-[#14110f]"
                     />
                   </div>
+
+                  {/* Handheld bezel brand caption (portrait only) */}
+                  {showPortraitShell && (
+                    <div
+                      aria-hidden="true"
+                      className={`mt-1.5 text-center font-pixel text-[10px] tracking-[0.22em] select-none ${
+                        isCharcoalShell ? 'text-[#e6a82e]/90' : 'text-[#a5a0ac]'
+                      }`}
+                    >
+                      RETRO BOY
+                    </div>
+                  )}
 
                   {/* Classic Right-Side CRT Control Panel (desktop only when TV Frame is ON) */}
                   {useDesktopTvFrame && (
@@ -452,7 +806,87 @@ export function PlayerPreviewModal({
                   )}
                 </div>
 
-                {/* Lower Woodgrain Brand Strip */}
+                {/* Mobile Handheld Controls: LEFT = D-Pad, RIGHT = A/B, CENTER = Select/Start */}
+                {useMobileHandheld && (
+                  <>
+                    <div
+                      className={
+                        showLandscapeShell
+                          ? 'col-start-1 row-start-2 row-span-2 flex flex-col items-center justify-center gap-3'
+                          : 'col-start-1 row-start-2 flex flex-col items-start justify-center gap-3 ps-1'
+                      }
+                    >
+                      {game.system === 'gba' && (
+                        <HandheldShoulderButton
+                          side="L"
+                          theme={shellTheme}
+                          compact={showLandscapeShell}
+                          onButtonChange={handleHandheldInput}
+                        />
+                      )}
+                      <HandheldDPad
+                        theme={shellTheme}
+                        compact={showLandscapeShell}
+                        cssRotated={isCssRotatedLandscape}
+                        onButtonChange={handleHandheldInput}
+                      />
+                    </div>
+
+                    <div
+                      className={
+                        showLandscapeShell
+                          ? 'col-start-3 row-start-2 row-span-2 flex flex-col items-center justify-center gap-3'
+                          : 'col-start-2 row-start-2 flex flex-col items-end justify-center gap-3 pe-1'
+                      }
+                    >
+                      {game.system === 'gba' && (
+                        <HandheldShoulderButton
+                          side="R"
+                          theme={shellTheme}
+                          compact={showLandscapeShell}
+                          onButtonChange={handleHandheldInput}
+                        />
+                      )}
+                      <HandheldActionCluster
+                        system={game.system}
+                        theme={shellTheme}
+                        compact={showLandscapeShell}
+                        onButtonChange={handleHandheldInput}
+                      />
+                    </div>
+
+                    <div
+                      className={
+                        showLandscapeShell
+                          ? 'col-start-2 row-start-3 flex items-center justify-center pt-1 pb-0.5'
+                          : 'col-span-2 row-start-3 flex items-end justify-between px-2 pt-2'
+                      }
+                    >
+                      {showPortraitShell && <div className="w-10" aria-hidden="true" />}
+                      <HandheldMetaButtons
+                        theme={shellTheme}
+                        tilted={showPortraitShell}
+                        compact={showLandscapeShell}
+                        onButtonChange={handleHandheldInput}
+                      />
+                      {showPortraitShell && (
+                        <div className="flex gap-1.5 -rotate-[25deg] pb-1" aria-hidden="true">
+                          {[0, 1, 2, 3].map((slot) => (
+                            <span
+                              key={slot}
+                              className={`w-1.5 h-6 rounded-full ${
+                                isCharcoalShell ? 'bg-[#0e0b09]' : 'bg-[#7c776b]'
+                              }`}
+                              style={{ boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.45)' }}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* Lower Woodgrain Brand Strip (Desktop TV Frame only) */}
                 {useDesktopTvFrame && (
                   <div
                     aria-hidden="true"
@@ -468,11 +902,13 @@ export function PlayerPreviewModal({
             </div>
           )}
 
-          {/* Slim controls hint bar */}
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-[#2c241d] bg-[#181411] px-4 py-1.5 text-[11px] text-[#a6967f]">
-            <span>{t.playerHintMain}</span>
-            <span>{t.playerHintSub}</span>
-          </div>
+          {/* Slim controls hint bar — hidden completely on mobile handheld */}
+          {!useMobileHandheld && (
+            <div className="hidden md:flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#2c241d] bg-[#181411] px-4 py-1.5 text-[11px] text-[#a6967f]">
+              <span>{t.playerHintMain}</span>
+              <span>{t.playerHintSub}</span>
+            </div>
+          )}
         </div>
       ) : (
         <div className="flex flex-1 items-center justify-center p-4 sm:p-8 overflow-auto">

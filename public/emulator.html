@@ -26,6 +26,10 @@
         width: 100%;
         height: 100%;
       }
+      body.custom-handheld .ejs_virtualGamepad_parent {
+        display: none !important;
+        pointer-events: none !important;
+      }
       #scanlines {
         position: fixed;
         inset: 0;
@@ -164,6 +168,7 @@
 
         var rafId = 0;
         var prevState = {};
+        var touchState = {};
         var bridgeStarted = false;
 
         function readActiveGamepad() {
@@ -213,6 +218,20 @@
           }
         }
 
+        function releaseTouchButtons() {
+          var gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+          for (var key in touchState) {
+            if (Object.prototype.hasOwnProperty.call(touchState, key) && touchState[key]) {
+              touchState[key] = false;
+              if (gm && typeof gm.simulateInput === 'function') {
+                try {
+                  gm.simulateInput(0, Number(key), 0);
+                } catch (e) {}
+              }
+            }
+          }
+        }
+
         function pollGamepadBridge() {
           var gm = window.EJS_emulator && window.EJS_emulator.gameManager;
           var pad = readActiveGamepad();
@@ -247,7 +266,7 @@
 
             for (var key in nextState) {
               if (!Object.prototype.hasOwnProperty.call(nextState, key)) continue;
-              var cur = Boolean(nextState[key]);
+              var cur = Boolean(nextState[key]) || Boolean(touchState[key]);
               var prev = Boolean(prevState[key]);
               if (cur !== prev) {
                 prevState[key] = cur;
@@ -292,7 +311,30 @@
         });
 
         window.addEventListener('visibilitychange', function () {
-          if (document.hidden) releaseAllButtons();
+          if (document.hidden) {
+            releaseAllButtons();
+            releaseTouchButtons();
+          }
+        });
+
+        window.addEventListener('message', function (event) {
+          if (event.origin !== window.location.origin) return;
+          var data = event.data;
+          if (!data || typeof data !== 'object') return;
+          if (data.type === 'ejs-handheld-mode') {
+            document.body.classList.toggle('custom-handheld', Boolean(data.enabled));
+          } else if (data.type === 'ejs-input' && typeof data.key === 'number') {
+            var pressed = Boolean(data.pressed);
+            touchState[data.key] = pressed;
+            var gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+            if (gm && typeof gm.simulateInput === 'function') {
+              try {
+                gm.simulateInput(0, data.key, pressed ? 1 : 0);
+              } catch (e) {}
+            }
+          } else if (data.type === 'ejs-release-all') {
+            releaseTouchButtons();
+          }
         });
 
         function stopGamepadBridge() {
@@ -305,6 +347,7 @@
             rafId = 0;
           }
           releaseAllButtons();
+          releaseTouchButtons();
         }
 
         window.addEventListener('pagehide', stopGamepadBridge);
