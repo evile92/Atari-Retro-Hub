@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Emulator Stage</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #14110f;
+        color: #f5ebd6;
+        font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+      }
+      #game-wrap {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background-color: #14110f;
+      }
+      #game {
+        width: 100%;
+        height: 100%;
+      }
+      #scanlines {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 20;
+        display: none;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          rgba(20, 12, 6, 0) 0px,
+          rgba(20, 12, 6, 0) 2px,
+          rgba(20, 12, 6, 0.24) 3px,
+          rgba(20, 12, 6, 0.24) 4px
+        );
+        box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
+      }
+      #error-box {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: #14110f;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+      }
+      .err-card {
+        max-width: 420px;
+        border: 2px solid #3a3027;
+        background: #1c1815;
+        border-radius: 12px;
+        padding: 20px 22px;
+      }
+      .err-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #f5ebd6;
+        margin: 0 0 8px;
+      }
+      .err-desc {
+        font-size: 13px;
+        line-height: 1.7;
+        color: #c5b69e;
+        margin: 0;
+      }
+      .err-badge {
+        display: inline-block;
+        margin-bottom: 10px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #f5c762;
+        background: rgba(230, 168, 46, 0.14);
+        border: 1px solid rgba(230, 168, 46, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-wrap">
+      <div id="game"></div>
+    </div>
+    <div id="scanlines" aria-hidden="true"></div>
+    <div id="error-box" role="alert">
+      <div class="err-card">
+        <div class="err-badge">تنبيه التشغيل</div>
+        <h1 class="err-title" id="err-title">تعذّر تحميل نواة المحاكي</h1>
+        <p class="err-desc" id="err-desc">
+          يحتاج محرك EmulatorJS إلى اتصال بالإنترنت في أول تشغيل لتحميل ملفات النواة، ثم يعمل بسلاسة.
+          تأكد من الاتصال وحاول الضغط على «إعادة تشغيل».
+        </p>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var rawUrl = params.get('url') || '';
+        var rawCore = params.get('core') || 'nes';
+        var gameName = params.get('name') || 'Retro Game';
+        var showScanlines = params.get('scanlines') === '1';
+        var lang = params.get('lang') === 'en' ? 'en' : 'ar';
+
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+
+        var errBadge = document.querySelector('.err-badge');
+        if (lang === 'en') {
+          if (errBadge) errBadge.textContent = 'Launch Notice';
+          document.getElementById('err-title').textContent = 'Could not load emulator core';
+          document.getElementById('err-desc').textContent =
+            'EmulatorJS requires an internet connection on first launch to fetch its core runtime. Check your connection and press Restart.';
+        }
+
+        var allowedCores = { nes: true, atari2600: true };
+        var core = allowedCores[rawCore] ? rawCore : 'nes';
+
+        var isSafeRelative = rawUrl.startsWith('/') && !rawUrl.startsWith('//');
+        var isSafeBlob = rawUrl.startsWith('blob:' + window.location.origin + '/');
+
+        function showError(title, desc) {
+          var box = document.getElementById('error-box');
+          var t = document.getElementById('err-title');
+          var d = document.getElementById('err-desc');
+          if (title) t.textContent = title;
+          if (desc) d.textContent = desc;
+          box.style.display = 'flex';
+          try {
+            window.parent.postMessage({ type: 'ejs-error', message: title }, window.location.origin);
+          } catch (e) {}
+        }
+
+        if (!rawUrl || (!isSafeRelative && !isSafeBlob)) {
+          showError(
+            lang === 'en' ? 'Invalid ROM path' : 'مسار ملف اللعبة غير صالح',
+            lang === 'en'
+              ? 'Please close the player and select the game from your library again.'
+              : 'يرجى إغلاق المشغّل وإعادة اختيار اللعبة من المكتبة.'
+          );
+          return;
+        }
+
+        if (showScanlines) {
+          document.getElementById('scanlines').style.display = 'block';
+        }
+
+        window.EJS_player = '#game';
+        window.EJS_core = core;
+        window.EJS_gameUrl = rawUrl;
+        window.EJS_gameName = gameName;
+        window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+        window.EJS_startOnLoaded = true;
+        window.EJS_color = '#e54b27';
+        window.EJS_backgroundColor = '#14110f';
+        window.EJS_AdUrl = '';
+
+        var rafId = 0;
+        var prevState = {};
+        var bridgeStarted = false;
+
+        function readActiveGamepad() {
+          var lists = [];
+          try {
+            if (navigator && typeof navigator.getGamepads === 'function') {
+              lists.push(navigator.getGamepads());
+            }
+          } catch (e) {}
+          try {
+            if (
+              window.parent &&
+              window.parent !== window &&
+              window.parent.navigator &&
+              typeof window.parent.navigator.getGamepads === 'function'
+            ) {
+              lists.push(window.parent.navigator.getGamepads());
+            }
+          } catch (e) {}
+
+          for (var l = 0; l < lists.length; l++) {
+            var pads = lists[l];
+            if (!pads) continue;
+            for (var i = 0; i < pads.length; i++) {
+              if (pads[i] && pads[i].connected) {
+                return pads[i];
+              }
+            }
+          }
+          return null;
+        }
+
+        function isBtn(pad, idx) {
+          return Boolean(pad.buttons && pad.buttons[idx] && (pad.buttons[idx].pressed || pad.buttons[idx].value > 0.5));
+        }
+
+        function releaseAllButtons() {
+          var gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+          if (!gm || typeof gm.simulateInput !== 'function') return;
+          for (var key in prevState) {
+            if (Object.prototype.hasOwnProperty.call(prevState, key) && prevState[key]) {
+              prevState[key] = false;
+              try {
+                gm.simulateInput(0, Number(key), 0);
+              } catch (e) {}
+            }
+          }
+        }
+
+        function pollGamepadBridge() {
+          var gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+          var pad = readActiveGamepad();
+
+          if (gm && typeof gm.simulateInput === 'function' && pad) {
+            var axX = pad.axes && pad.axes.length > 0 ? pad.axes[0] : 0;
+            var axY = pad.axes && pad.axes.length > 1 ? pad.axes[1] : 0;
+            var dz = 0.45;
+
+            var nextState = {
+              4: isBtn(pad, 12) || axY < -dz, // Up
+              5: isBtn(pad, 13) || axY > dz,  // Down
+              6: isBtn(pad, 14) || axX < -dz, // Left
+              7: isBtn(pad, 15) || axX > dz,  // Right
+              2: isBtn(pad, 8) || isBtn(pad, 6) || isBtn(pad, 17), // Select: Share / L2 / Touchpad
+              3: isBtn(pad, 9) || isBtn(pad, 7),                   // Start: Options / R2
+            };
+
+            if (core === 'atari2600') {
+              nextState[0] = isBtn(pad, 0) || isBtn(pad, 1) || isBtn(pad, 2); // Fire
+            } else {
+              nextState[8] = isBtn(pad, 0);                    // NES A (Jump/Confirm): Cross / A
+              nextState[0] = isBtn(pad, 1) || isBtn(pad, 2);   // NES B (Fire/Run): Circle / B or Square / X
+              nextState[9] = isBtn(pad, 3);                    // Turbo A: Triangle / Y
+              nextState[1] = isBtn(pad, 4) || isBtn(pad, 5);   // Turbo B: L1 / R1
+            }
+
+            for (var key in nextState) {
+              if (!Object.prototype.hasOwnProperty.call(nextState, key)) continue;
+              var cur = Boolean(nextState[key]);
+              var prev = Boolean(prevState[key]);
+              if (cur !== prev) {
+                prevState[key] = cur;
+                try {
+                  gm.simulateInput(0, Number(key), cur ? 1 : 0);
+                } catch (e) {}
+              }
+            }
+          } else if (!pad) {
+            releaseAllButtons();
+          }
+
+          rafId = window.requestAnimationFrame(pollGamepadBridge);
+        }
+
+        var readyTimer = 0;
+
+        function startGamepadBridge() {
+          if (bridgeStarted) return;
+          bridgeStarted = true;
+          if (readyTimer) {
+            window.clearInterval(readyTimer);
+            readyTimer = 0;
+          }
+          try {
+            window.focus();
+          } catch (e) {}
+          rafId = window.requestAnimationFrame(pollGamepadBridge);
+        }
+
+        readyTimer = window.setInterval(function () {
+          var gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+          if (gm && typeof gm.simulateInput === 'function') {
+            startGamepadBridge();
+          }
+        }, 250);
+
+        window.addEventListener('pointerdown', function () {
+          try {
+            window.focus();
+          } catch (e) {}
+        });
+
+        window.addEventListener('visibilitychange', function () {
+          if (document.hidden) releaseAllButtons();
+        });
+
+        function stopGamepadBridge() {
+          if (readyTimer) {
+            window.clearInterval(readyTimer);
+            readyTimer = 0;
+          }
+          if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          releaseAllButtons();
+        }
+
+        window.addEventListener('pagehide', stopGamepadBridge);
+        window.addEventListener('beforeunload', stopGamepadBridge);
+
+        window.EJS_onGameStart = function () {
+          startGamepadBridge();
+          try {
+            window.parent.postMessage({ type: 'ejs-started' }, window.location.origin);
+          } catch (e) {}
+        };
+
+        var script = document.createElement('script');
+        script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+        script.async = true;
+        script.onerror = function () {
+          showError(
+            lang === 'en' ? 'Could not load EmulatorJS' : 'تعذّر تحميل محرك EmulatorJS',
+            lang === 'en'
+              ? 'The emulator requires an internet connection to fetch its core from cdn.emulatorjs.org. Check your connection and press Restart.'
+              : 'يتطلب تشغيل المحاكي اتصالاً بالإنترنت لتحميل ملفات النواة من cdn.emulatorjs.org. تحقق من الاتصال ثم اضغط إعادة تشغيل.'
+          );
+        };
+        document.body.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>

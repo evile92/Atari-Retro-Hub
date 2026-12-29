@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+public/roms/
+*.nes
+*.a26
+*.bin
+*.zip
+.DS_Store
+Thumbs.db
+*.log
