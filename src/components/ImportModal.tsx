@@ -2,7 +2,13 @@ import { useRef, useState } from 'react';
 import JSZip from 'jszip';
 import { AlertTriangle, CheckCircle2, FolderPlus, Loader2, Upload, X } from 'lucide-react';
 import type { GameItem, GameSystem } from '../data/games';
-import { PALETTE_PRESETS, detectNesMapper, formatFileSize } from '../data/games';
+import {
+  PALETTE_PRESETS,
+  detectIsMulticart,
+  detectNesMapper,
+  extractRomTitle,
+  formatFileSize,
+} from '../data/games';
 import { saveRomBlob } from '../utils/romStorage';
 import { TRANSLATIONS, type Language } from '../i18n';
 
@@ -40,13 +46,13 @@ async function buildGameFromBlob(
     }
   }
 
-  const baseTitle = fileName.replace(/\.(nes|a26|bin|gba)$/i, '').replace(/[_-]+/g, ' ').trim();
-  const isMulticart = /\bin\s*1\b/i.test(baseTitle);
+  const title = extractRomTitle(fileName);
+  const isMulticart = detectIsMulticart(title, mapper) || detectIsMulticart(fileName, mapper);
   const palette = PALETTE_PRESETS[paletteIndex % PALETTE_PRESETS.length];
 
   return {
     id,
-    title: (baseTitle || fileName).toUpperCase().slice(0, 20),
+    title,
     arabicSubtitle: isMulticart
       ? 'شريط مجمّع محفوظ على جهازك'
       : system === 'gba'
@@ -64,7 +70,7 @@ async function buildGameFromBlob(
     fileName,
     fileSize: formatFileSize(blob.size),
     mapper,
-    year: system === 'nes' ? 'NES' : system === 'gba' ? 'GBA' : '2600',
+    year: '',
     publisher: isMulticart ? 'Multicart ROM' : system === 'gba' ? 'GBA ROM' : 'Local ROM',
     genreAr: isMulticart ? 'مجموعة ألعاب' : system === 'gba' ? 'مغامرات / أركيد' : 'أركيد',
     genreEn: isMulticart ? 'Multicart Pack' : system === 'gba' ? 'GBA Game' : 'Arcade',

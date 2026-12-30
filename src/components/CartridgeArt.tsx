@@ -18,6 +18,94 @@ export function AtariEmblem({ className = 'w-7 h-7' }: { className?: string }) {
 
 const LTR_TEXT_STYLE = { direction: 'ltr' as const, unicodeBidi: 'isolate' as const };
 
+function formatCartridgeTitle(rawTitle: string): { lines: string[]; fontSize: number } {
+  const title = rawTitle.replace(/\s+/g, ' ').trim();
+  if (!title) return { lines: [''], fontSize: 17 };
+
+  if (title.length <= 14) {
+    const fontSize =
+      title.length <= 7
+        ? 17
+        : title.length === 8
+          ? 15.5
+          : title.length === 9
+            ? 14
+            : title.length === 10
+              ? 12.5
+              : title.length <= 12
+                ? 11
+                : 9.5;
+    return { lines: [title], fontSize };
+  }
+
+  const MAX_LINE = 15;
+  const tokens = title.split(' ');
+  const lines: string[] = [];
+  let current = '';
+  let truncated = false;
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    const word = tokens[i];
+    if (!current) {
+      if (word.length <= MAX_LINE) {
+        current = word;
+      } else {
+        if (lines.length === 0) {
+          lines.push(word.slice(0, MAX_LINE));
+          const rest = word.slice(MAX_LINE);
+          if (rest.length <= MAX_LINE) {
+            current = rest;
+          } else {
+            lines.push(`${rest.slice(0, MAX_LINE - 1)}…`);
+            truncated = true;
+            break;
+          }
+        } else {
+          current = `${word.slice(0, MAX_LINE - 1)}…`;
+          truncated = true;
+          break;
+        }
+      }
+      continue;
+    }
+
+    const candidate = `${current} ${word}`;
+    if (candidate.length <= MAX_LINE) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      if (lines.length === 2) {
+        truncated = true;
+        current = '';
+        break;
+      }
+      if (word.length <= MAX_LINE) {
+        current = word;
+      } else {
+        current = `${word.slice(0, MAX_LINE - 1)}…`;
+        truncated = true;
+        break;
+      }
+    }
+  }
+
+  if (current) {
+    lines.push(current);
+  }
+
+  if (truncated && lines.length >= 2 && !lines[1].endsWith('…')) {
+    const second = lines[1];
+    lines[1] =
+      second.length >= MAX_LINE
+        ? `${second.slice(0, MAX_LINE - 1).trimEnd()}…`
+        : `${second}…`;
+  }
+
+  const finalLines = lines.slice(0, 2);
+  const maxLineLen = Math.max(...finalLines.map((l) => l.length));
+  return { lines: finalLines, fontSize: maxLineLen <= 13 ? 9.5 : 8.5 };
+}
+
 function SceneGlyph({ scene, accent }: { scene: GameItem['previewScene']; accent: string }) {
   switch (scene) {
     case 'multicart':
@@ -136,6 +224,24 @@ export function CartridgeArt({
 }) {
   const { palette } = game;
   const clipId = `label-clip-${game.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const sysTag = game.system === 'nes' ? 'NES' : game.system === 'gba' ? 'GBA' : '2600';
+  const titleLayout = formatCartridgeTitle(game.title);
+  const cleanYear = (game.year || '').trim();
+  const cleanMapper = (game.mapper || '').trim();
+  const cleanFileSize = (game.fileSize || '').trim();
+  const leftBadge =
+    cleanYear && cleanYear.toUpperCase() !== sysTag
+      ? cleanYear.toUpperCase()
+      : cleanMapper && cleanMapper.toUpperCase() !== sysTag
+        ? cleanMapper.toUpperCase()
+        : cleanFileSize
+          ? cleanFileSize.toUpperCase()
+          : '';
+  const subtitleText = game.isMulticart
+    ? `${cleanMapper ? cleanMapper.toUpperCase() : 'MULTICART'} • ${sysTag}`
+    : leftBadge
+      ? `${leftBadge} • ${sysTag}`
+      : sysTag;
 
   return (
     <div
@@ -272,34 +378,52 @@ export function CartridgeArt({
             </text>
 
             {/* Main LTR-locked pixel title */}
-            <text
-              x="80"
-              y="42"
-              textAnchor="middle"
-              fill={palette.text}
-              fontSize={game.title.length >= 10 ? '12.5' : game.title.length >= 9 ? '14' : game.title.length >= 8 ? '15.5' : '17.5'}
-              fontWeight="700"
-              fontFamily="Silkscreen, Space Grotesk, monospace"
-              style={LTR_TEXT_STYLE}
-            >
-              {game.title}
-            </text>
+            {titleLayout.lines.length === 1 ? (
+              <text
+                x="80"
+                y="42"
+                textAnchor="middle"
+                fill={palette.text}
+                fontSize={titleLayout.fontSize}
+                fontWeight="700"
+                fontFamily="Silkscreen, Space Grotesk, monospace"
+                style={LTR_TEXT_STYLE}
+              >
+                {titleLayout.lines[0]}
+              </text>
+            ) : (
+              <text
+                x="80"
+                y="33"
+                textAnchor="middle"
+                fill={palette.text}
+                fontSize={titleLayout.fontSize}
+                fontWeight="700"
+                fontFamily="Silkscreen, Space Grotesk, monospace"
+                style={LTR_TEXT_STYLE}
+              >
+                <tspan x="80" dy="0">
+                  {titleLayout.lines[0]}
+                </tspan>
+                <tspan x="80" dy="11.5">
+                  {titleLayout.lines[1]}
+                </tspan>
+              </text>
+            )}
 
             {/* Subtitle / Mapper badge */}
             <text
               x="80"
-              y="56"
+              y="57"
               textAnchor="middle"
               fill={palette.accent}
-              fontSize="8"
+              fontSize="7.5"
               fontWeight="700"
               fontFamily="Space Grotesk, monospace"
               letterSpacing="0.8"
               style={LTR_TEXT_STYLE}
             >
-              {game.isMulticart
-                ? `${game.mapper?.toUpperCase() || 'MULTICART'} • ${game.system === 'gba' ? 'GBA' : 'NES'}`
-                : `${game.year} • ${game.system === 'nes' ? 'NES' : game.system === 'gba' ? 'GBA' : '2600'}`}
+              {subtitleText}
             </text>
 
             {/* Retro centerpiece illustration */}

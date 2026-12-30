@@ -78,9 +78,12 @@ export function GameCard({
           }`}
           aria-hidden="true"
         />
-        <div className="mt-2 flex items-center justify-between gap-2 px-1">
+        <div className="mt-2 flex items-start justify-between gap-2 px-1">
           <div className="min-w-0">
-            <div className="font-pixel text-xs font-bold text-[var(--text-primary)] truncate">
+            <div
+              title={game.title}
+              className="font-pixel text-xs font-bold text-[var(--text-primary)] line-clamp-2 leading-snug break-words"
+            >
               <bdi dir="ltr">{game.title}</bdi>
             </div>
             <div className="text-[11px] font-medium text-[var(--text-muted)] truncate">

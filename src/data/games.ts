@@ -137,6 +137,76 @@ export const PALETTE_PRESETS: GamePalette[] = [
   },
 ];
 
+const KNOWN_NES_MULTICART_MAPPERS = new Set([
+  15, 52, 58, 60, 62, 176, 200, 201, 202, 203, 212, 213, 225, 226, 227, 228, 229,
+  230, 231, 232, 233, 235, 255,
+]);
+
+export function extractRomTitle(fileName: string): string {
+  const cleaned = fileName
+    .replace(/\.(nes|a26|bin|gba)$/i, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return (cleaned || fileName).toUpperCase();
+}
+
+export function detectIsMulticart(titleOrFileName: string, mapper?: string): boolean {
+  if (/(?:\d+\s*[-_ ]?\s*in\s*[-_ ]?\s*1\b|\bmulticart\b|\bmulti[-_ ]?cart\b)/i.test(titleOrFileName)) {
+    return true;
+  }
+  if (mapper) {
+    const match = /^Mapper\s+(\d+)$/i.exec(mapper.trim());
+    if (match && KNOWN_NES_MULTICART_MAPPERS.has(Number(match[1]))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function normalizeUserGame(game: GameItem): GameItem {
+  if (!game.isUserImported) return game;
+
+  const fullTitle = extractRomTitle(game.fileName);
+  const title =
+    fullTitle.length > game.title.length && fullTitle.startsWith(game.title.trim())
+      ? fullTitle
+      : game.title;
+
+  const isMulticart =
+    game.isMulticart ||
+    detectIsMulticart(title, game.mapper) ||
+    detectIsMulticart(game.fileName, game.mapper);
+
+  const rawYear = (game.year || '').trim().toUpperCase();
+  const year = ['NES', 'GBA', '2600'].includes(rawYear) ? '' : game.year;
+
+  if (isMulticart && !game.isMulticart) {
+    return {
+      ...game,
+      title,
+      year,
+      isMulticart: true,
+      arabicSubtitle: 'شريط مجمّع محفوظ على جهازك',
+      englishSubtitle: 'Multicart saved on your device',
+      publisher: 'Multicart ROM',
+      genreAr: 'مجموعة ألعاب',
+      genreEn: 'Multicart Pack',
+      previewScene: 'multicart',
+    };
+  }
+
+  if (title !== game.title || year !== game.year) {
+    return {
+      ...game,
+      title,
+      year,
+    };
+  }
+
+  return game;
+}
+
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;

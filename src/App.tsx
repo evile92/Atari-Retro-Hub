@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, FolderPlus, Gamepad2, Heart, Layers, Play, SearchX } from 'lucide-react';
-import { INITIAL_GAMES, type GameItem } from './data/games';
+import { INITIAL_GAMES, normalizeUserGame, type GameItem } from './data/games';
 import { useGamepadStatus } from './hooks/useGamepadStatus';
 import { TopBar, type TopNavTab } from './components/TopBar';
 import {
@@ -44,7 +44,7 @@ export default function App() {
     loadJson<Language>('atari_hub_lang', 'en')
   );
   const [userGames, setUserGames] = useState<GameItem[]>(() =>
-    loadJson<GameItem[]>('atari_hub_user_games', [])
+    loadJson<GameItem[]>('atari_hub_user_games', []).map(normalizeUserGame)
   );
   const [favorites, setFavorites] = useState<string[]>(() =>
     loadJson<string[]>('atari_hub_favorites', [])
