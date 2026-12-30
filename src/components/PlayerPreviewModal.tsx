@@ -1004,8 +1004,10 @@ export function PlayerPreviewModal({
         <div className="flex flex-1 items-center justify-center p-4 sm:p-8 overflow-auto">
           <div className="w-full max-w-2xl">
             <div className="relative overflow-hidden rounded-xl border-2 border-[#3a3027] bg-[#14100d] p-2 sm:p-3 retro-card-shadow">
-              <CrtPreviewScreen game={game} scanlines={scanlines} className="border-[#3a3027]" />
-              <div className="absolute inset-2 sm:inset-3 flex items-center justify-center rounded-lg bg-[#0e0b09]/80 p-5 text-center">
+              <div className="hidden sm:block">
+                <CrtPreviewScreen game={game} scanlines={scanlines} className="border-[#3a3027]" />
+              </div>
+              <div className="flex items-center justify-center rounded-lg bg-[#0e0b09]/80 p-5 text-center sm:absolute sm:inset-3">
                 <div className="max-w-md space-y-3">
                   <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-[#e6a82e]/45 bg-[#e6a82e]/15 px-3 py-1 text-xs font-semibold text-[#f5c762]">
                     {t.playerPreviewBadge}

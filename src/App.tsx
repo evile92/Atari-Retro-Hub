@@ -296,9 +296,36 @@ export default function App() {
               onToggleTvFrame={() => setTvFrame((v) => !v)}
             />
           ) : (
-            <div className="flex flex-col gap-4 p-4 sm:p-5">
-              {/* Compact status bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-col gap-3 sm:gap-4 p-3.5 sm:p-5">
+              {/* Mobile compact single-row status bar */}
+              <div className="flex sm:hidden items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] min-w-0">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[var(--status-ok)] shrink-0" strokeWidth={2} />
+                  <span className="tabular-nums truncate">{t.mobileSavedCount(allLibraryGames.length)}</span>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('settings')}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    gamepad.connected
+                      ? 'border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full shrink-0 ${
+                      gamepad.connected ? 'bg-[var(--status-ok)]' : 'bg-[var(--text-muted)]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <Gamepad2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                  <span>{gamepad.connected ? t.mobileGamepadConnected : t.mobileGamepadTouch}</span>
+                </button>
+              </div>
+
+              {/* Desktop / tablet status bar */}
+              <div className="hidden sm:flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"

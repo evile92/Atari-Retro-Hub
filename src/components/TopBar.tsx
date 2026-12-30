@@ -39,23 +39,23 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-30 bg-[var(--bg-surface)]">
-      <div className="flex h-16 items-center justify-between gap-3 px-4 lg:px-5">
+      <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 lg:px-5">
         {/* Brand */}
         <button
           type="button"
           onClick={() => onTabChange('games')}
-          className="flex shrink-0 items-center gap-2.5 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] rounded-lg"
+          className="flex shrink-0 items-center gap-2 sm:gap-2.5 min-w-0 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] rounded-lg"
         >
           <img
             src="/logo.png"
             alt="Atari Retro Hub"
-            className="h-9 w-9 shrink-0 object-contain"
+            className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 object-contain"
           />
-          <div className="leading-tight">
-            <div className="font-pixel text-xs sm:text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap">
+          <div className="leading-tight min-w-0">
+            <div className="font-pixel text-[11px] sm:text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap">
               <bdi dir="ltr">ATARI RETRO HUB</bdi>
             </div>
-            <div className="text-[11px] font-medium text-[var(--accent-gold)] whitespace-nowrap">
+            <div className="hidden sm:block text-[11px] font-medium text-[var(--accent-gold)] whitespace-nowrap">
               {t.brandSubtitle}
             </div>
           </div>
@@ -91,7 +91,7 @@ export function TopBar({
         </nav>
 
         {/* Search + language toggle + theme toggle */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Desktop search */}
           <div className="relative hidden sm:block w-48 lg:w-60">
             <Search
@@ -123,7 +123,7 @@ export function TopBar({
             type="button"
             onClick={() => setMobileSearchOpen((v) => !v)}
             aria-label={t.openSearch}
-            className="flex sm:hidden h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            className="flex sm:hidden h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
           >
             {mobileSearchOpen ? (
               <X className="h-4 w-4" strokeWidth={1.75} />
@@ -138,9 +138,9 @@ export function TopBar({
             onClick={onToggleLang}
             title={t.langToggleTitle}
             aria-label={t.langToggleTitle}
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--accent-gold)] hover:bg-[var(--bg-hover)] transition-colors"
+            className="flex h-8 sm:h-9 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 sm:px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--accent-gold)] hover:bg-[var(--bg-hover)] transition-colors"
           >
-            <Languages className="h-3.5 w-3.5 text-[var(--accent-gold)]" strokeWidth={1.75} />
+            <Languages className="hidden sm:inline-block h-3.5 w-3.5 text-[var(--accent-gold)]" strokeWidth={1.75} />
             <span>{t.langToggleLabel}</span>
           </button>
 
@@ -150,7 +150,7 @@ export function TopBar({
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? t.toLightAria : t.toDarkAria}
             title={theme === 'dark' ? t.toLightTitle : t.toDarkTitle}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent-gold)] hover:bg-[var(--bg-hover)] transition-colors"
+            className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent-gold)] hover:bg-[var(--bg-hover)] transition-colors"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4" strokeWidth={1.75} />

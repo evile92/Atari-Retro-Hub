@@ -36,6 +36,10 @@ export interface Translations {
   gamepadConnected: string;
   gamepadDisconnected: string;
   dedupBadge: (count: number) => string;
+  mobileSavedCount: (count: number) => string;
+  mobileGamepadConnected: string;
+  mobileGamepadTouch: string;
+  mobileLocalNote: string;
 
   emptyLibTitle: string;
   emptyLibBody: string;
@@ -166,6 +170,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     gamepadConnected: 'يد التحكم متصلة',
     gamepadDisconnected: 'يد التحكم غير متصلة',
     dedupBadge: (count) => `تصفية التكرارات مفعّلة • ${count} ألعاب محفوظة`,
+    mobileSavedCount: (count) => `${count} ألعاب محفوظة`,
+    mobileGamepadConnected: 'يد متصلة',
+    mobileGamepadTouch: 'اللمس',
+    mobileLocalNote: 'محفوظ محلياً على جهازك • يعمل بدون إنترنت',
 
     emptyLibTitle: 'رفّ الألعاب فارغ حالياً',
     emptyLibBody:
@@ -307,6 +315,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     gamepadConnected: 'Controller Connected',
     gamepadDisconnected: 'No Controller',
     dedupBadge: (count) => `Deduplicated • ${count} local game(s)`,
+    mobileSavedCount: (count) => `${count} saved`,
+    mobileGamepadConnected: 'Pad Ready',
+    mobileGamepadTouch: 'Touch',
+    mobileLocalNote: 'Stored locally on your device • Works offline',
 
     emptyLibTitle: 'Your cartridge shelf is empty',
     emptyLibBody:

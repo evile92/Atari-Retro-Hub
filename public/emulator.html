@@ -37,6 +37,10 @@
       body.custom-handheld #scanlines {
         display: none !important;
       }
+      body.ejs-suppress-initial-menu .ejs_menu_bar {
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
       #scanlines {
         position: fixed;
         inset: 0;
@@ -172,6 +176,34 @@
         window.EJS_color = '#e54b27';
         window.EJS_backgroundColor = '#14110f';
         window.EJS_AdUrl = '';
+
+        document.body.classList.add('ejs-suppress-initial-menu');
+
+        var initialMenuDismissed = false;
+        function closeEmulatorMenu() {
+          try {
+            if (
+              window.EJS_emulator &&
+              window.EJS_emulator.menu &&
+              typeof window.EJS_emulator.menu.close === 'function'
+            ) {
+              window.EJS_emulator.menu.close();
+            }
+            var bar = document.querySelector('.ejs_menu_bar');
+            if (bar) bar.classList.add('ejs_menu_bar_hidden');
+          } catch (e) {}
+        }
+        function dismissInitialMenu() {
+          if (initialMenuDismissed) return;
+          initialMenuDismissed = true;
+          closeEmulatorMenu();
+          window.requestAnimationFrame(closeEmulatorMenu);
+          window.setTimeout(closeEmulatorMenu, 50);
+          window.setTimeout(function () {
+            closeEmulatorMenu();
+            document.body.classList.remove('ejs-suppress-initial-menu');
+          }, 150);
+        }
 
         var rafId = 0;
         var prevState = {};
@@ -328,6 +360,7 @@
         function startGamepadBridge() {
           if (bridgeStarted) return;
           bridgeStarted = true;
+          dismissInitialMenu();
           if (readyTimer) {
             window.clearInterval(readyTimer);
             readyTimer = 0;
@@ -399,6 +432,7 @@
         window.addEventListener('beforeunload', stopGamepadBridge);
 
         window.EJS_onGameStart = function () {
+          dismissInitialMenu();
           startGamepadBridge();
           try {
             window.parent.postMessage({ type: 'ejs-started' }, window.location.origin);

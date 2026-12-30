@@ -529,3 +529,73 @@ export function CrtPreviewScreen({
     </div>
   );
 }
+
+export function MiniScreenThumb({
+  game,
+  scanlines = true,
+  onClick,
+}: {
+  game: GameItem;
+  scanlines?: boolean;
+  onClick?: () => void;
+}) {
+  const sysTag = game.system === 'nes' ? 'NES' : game.system === 'gba' ? 'GBA' : '2600';
+  const inner = (
+    <div
+      dir="ltr"
+      className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#3a3027] bg-[#0e0b09]"
+    >
+      <svg
+        viewBox="0 0 160 120"
+        style={{ direction: 'ltr' }}
+        className="block h-full w-full"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <g transform="translate(0, -50)">
+          <SceneGlyph scene={game.previewScene} accent={game.palette.accent} />
+        </g>
+        <rect x="0" y="0" width="160" height="24" fill="rgba(16,12,8,0.8)" />
+        <text
+          x="10"
+          y="16"
+          fill="#f5ebd6"
+          fontSize="11"
+          fontWeight="700"
+          fontFamily="Silkscreen, monospace"
+          style={LTR_TEXT_STYLE}
+        >
+          MENU
+        </text>
+        <text
+          x="150"
+          y="16"
+          textAnchor="end"
+          fill="#e6a82e"
+          fontSize="11"
+          fontWeight="700"
+          fontFamily="Silkscreen, monospace"
+          style={LTR_TEXT_STYLE}
+        >
+          {sysTag}
+        </text>
+      </svg>
+      {scanlines && <div className="crt-scanlines absolute inset-0" />}
+    </div>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={game.title}
+        className="shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] active:scale-95 transition-transform"
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return inner;
+}

@@ -142,27 +142,33 @@ export function MobileCategoryChips({
   const { primary, secondary } = getCategoryItems(lang);
   const allItems = [...primary, ...secondary];
   return (
-    <div className="flex lg:hidden items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-      {allItems.map((item) => {
-        const active = activeCategory === item.id;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onSelectCategory(item.id)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-              active
-                ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-            }`}
-          >
-            <span>{item.label}</span>
-            <span className={`tabular-nums ${active ? 'text-white/85' : 'text-[var(--text-muted)]'}`}>
-              {counts[item.id]}
-            </span>
-          </button>
-        );
-      })}
+    <div className="relative lg:hidden">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 pe-6 no-scrollbar">
+        {allItems.map((item) => {
+          const active = activeCategory === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectCategory(item.id)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                active
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+              }`}
+            >
+              <span>{item.label}</span>
+              <span className={`tabular-nums ${active ? 'text-white/85' : 'text-[var(--text-muted)]'}`}>
+                {counts[item.id]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 end-0 w-7 ltr:bg-gradient-to-l rtl:bg-gradient-to-r from-[var(--bg-canvas)] to-transparent"
+      />
     </div>
   );
 }
