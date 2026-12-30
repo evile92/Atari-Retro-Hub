@@ -96,6 +96,8 @@ export interface Translations {
   playerShellCharcoal: string;
   playerShellToggleTitle: string;
   playerControls: string;
+  playerPausedBadge: string;
+  playerResumeBtn: string;
   playerEnterFs: string;
   playerExitFs: string;
   playerLoading: string;
@@ -239,6 +241,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playerShellCharcoal: 'فحمي برتقالي',
     playerShellToggleTitle: 'تبديل لون إطار اليد',
     playerControls: 'التحكم',
+    playerPausedBadge: 'متوقفة مؤقتاً',
+    playerResumeBtn: 'متابعة اللعب',
     playerEnterFs: 'ملء الشاشة',
     playerExitFs: 'إنهاء ملء الشاشة',
     playerLoading: 'جارٍ تجهيز ملف اللعبة...',
@@ -384,6 +388,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playerShellCharcoal: 'Charcoal & Gold',
     playerShellToggleTitle: 'Switch handheld shell theme',
     playerControls: 'Controls',
+    playerPausedBadge: 'Paused',
+    playerResumeBtn: 'Resume Game',
     playerEnterFs: 'Fullscreen',
     playerExitFs: 'Exit Fullscreen',
     playerLoading: 'Loading cartridge...',

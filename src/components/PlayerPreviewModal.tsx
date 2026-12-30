@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   FolderPlus,
@@ -7,6 +7,7 @@ import {
   Maximize2,
   Minimize2,
   Palette,
+  Play,
   RotateCcw,
   Settings,
   Tv,
@@ -16,6 +17,7 @@ import type { GameItem } from '../data/games';
 import { CrtPreviewScreen } from './CartridgeArt';
 import { getRomBlob } from '../utils/romStorage';
 import { TRANSLATIONS, type Language } from '../i18n';
+import { SettingsView } from './SettingsView';
 import {
   HandheldActionCluster,
   HandheldDPad,
@@ -26,25 +28,31 @@ import {
 
 interface PlayerPreviewModalProps {
   lang: Language;
+  onSetLang: (lang: Language) => void;
+  theme: 'dark' | 'light';
+  onSetTheme: (theme: 'dark' | 'light') => void;
   game: GameItem | null;
   scanlines: boolean;
+  onToggleScanlines: () => void;
   tvFrame: boolean;
   onToggleTvFrame: () => void;
   gamepadConnected: boolean;
   onClose: () => void;
-  onOpenSettings: () => void;
   onOpenImport: () => void;
 }
 
 export function PlayerPreviewModal({
   lang,
+  onSetLang,
+  theme,
+  onSetTheme,
   game,
   scanlines,
+  onToggleScanlines,
   tvFrame,
   onToggleTvFrame,
   gamepadConnected,
   onClose,
-  onOpenSettings,
   onOpenImport,
 }: PlayerPreviewModalProps) {
   const t = TRANSLATIONS[lang];
@@ -56,6 +64,12 @@ export function PlayerPreviewModal({
   const [reloadKey, setReloadKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mobileFsActive, setMobileFsActive] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const wasSettingsOpenRef = useRef(false);
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const scanlinesRef = useRef(scanlines);
+  scanlinesRef.current = scanlines;
   const nativeFsSucceededRef = useRef(false);
   const [shellTheme, setShellTheme] = useState<HandheldShellTheme>(() => {
     try {
@@ -138,6 +152,8 @@ export function PlayerPreviewModal({
   useEffect(() => {
     if (!game) {
       setMobileFsActive(false);
+      setSettingsOpen(false);
+      wasSettingsOpenRef.current = false;
       nativeFsSucceededRef.current = false;
       sendEmulatorMessage({ type: 'ejs-release-all' });
     }
@@ -150,10 +166,35 @@ export function PlayerPreviewModal({
 
   useEffect(() => {
     if (!game) return;
+    sendEmulatorMessage({ type: 'ejs-scanlines', enabled: scanlines });
+  }, [game, scanlines, sendEmulatorMessage]);
+
+  useEffect(() => {
+    if (!game) {
+      wasSettingsOpenRef.current = false;
+      return;
+    }
+    if (settingsOpen) {
+      wasSettingsOpenRef.current = true;
+      sendEmulatorMessage({ type: 'ejs-release-all' });
+      sendEmulatorMessage({ type: 'ejs-pause', paused: true });
+    } else if (wasSettingsOpenRef.current) {
+      wasSettingsOpenRef.current = false;
+      sendEmulatorMessage({ type: 'ejs-pause', paused: false });
+      if (!useMobileHandheld) {
+        iframeRef.current?.focus();
+        iframeRef.current?.contentWindow?.focus();
+      }
+    }
+  }, [settingsOpen, game, useMobileHandheld, sendEmulatorMessage]);
+
+  useEffect(() => {
+    if (!game) return;
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data && event.data.type === 'ejs-started') {
         sendEmulatorMessage({ type: 'ejs-handheld-mode', enabled: useMobileHandheld });
+        sendEmulatorMessage({ type: 'ejs-scanlines', enabled: scanlinesRef.current });
       }
     };
     const onReleaseAll = () => {
@@ -216,7 +257,7 @@ export function PlayerPreviewModal({
         .then((blob) => {
           if (cancelled) return;
           if (!blob) {
-            setRomError(TRANSLATIONS[lang].playerMissingRom);
+            setRomError(TRANSLATIONS[langRef.current].playerMissingRom);
             setLoadingRom(false);
             return;
           }
@@ -226,7 +267,7 @@ export function PlayerPreviewModal({
         })
         .catch(() => {
           if (cancelled) return;
-          setRomError(TRANSLATIONS[lang].playerReadError);
+          setRomError(TRANSLATIONS[langRef.current].playerReadError);
           setLoadingRom(false);
         });
     } else {
@@ -240,20 +281,27 @@ export function PlayerPreviewModal({
         URL.revokeObjectURL(blobUrlToRevoke);
       }
     };
-  }, [game, lang]);
+  }, [game]);
 
   useEffect(() => {
     if (!game) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.fullscreenElement) {
-        if (mobileFsActive) {
-          setMobileFsActive(false);
-          try {
-            (screen.orientation as { unlock?: () => void } | undefined)?.unlock?.();
-          } catch {}
+      if (e.key === 'Escape') {
+        if (settingsOpen) {
+          e.preventDefault();
+          setSettingsOpen(false);
           return;
         }
-        onClose();
+        if (!document.fullscreenElement) {
+          if (mobileFsActive) {
+            setMobileFsActive(false);
+            try {
+              (screen.orientation as { unlock?: () => void } | undefined)?.unlock?.();
+            } catch {}
+            return;
+          }
+          onClose();
+        }
       }
     };
     const onFsChange = () => {
@@ -273,15 +321,16 @@ export function PlayerPreviewModal({
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('fullscreenchange', onFsChange);
     };
-  }, [game, onClose, mobileFsActive]);
+  }, [game, onClose, mobileFsActive, settingsOpen]);
+
+  const emulatorSrc = useMemo(() => {
+    if (!resolvedUrl || !game) return null;
+    return `/emulator.html?url=${encodeURIComponent(resolvedUrl)}&core=${encodeURIComponent(
+      game.system
+    )}&name=${encodeURIComponent(game.title)}&scanlines=${scanlinesRef.current ? '1' : '0'}&lang=${langRef.current}`;
+  }, [resolvedUrl, game?.system, game?.title]);
 
   if (!game) return null;
-
-  const emulatorSrc = resolvedUrl
-    ? `/emulator.html?url=${encodeURIComponent(resolvedUrl)}&core=${encodeURIComponent(
-        game.system
-      )}&name=${encodeURIComponent(game.title)}&scanlines=${scanlines ? '1' : '0'}&lang=${lang}`
-    : null;
 
   // Compute exact pixel dimensions for the curved CRT screen bay so the woodgrain
   // cabinet wraps tightly around the console's native aspect ratio with zero overflow.
@@ -473,10 +522,7 @@ export function PlayerPreviewModal({
 
             <button
               type="button"
-              onClick={() => {
-                onClose();
-                onOpenSettings();
-              }}
+              onClick={() => setSettingsOpen(true)}
               className="flex items-center gap-1.5 rounded-lg border border-[#3a3027] bg-[#241e19] px-2.5 py-1.5 text-xs text-[#f5ebd6] hover:bg-[#302822] transition-colors"
             >
               <Settings className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -714,10 +760,7 @@ export function PlayerPreviewModal({
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenSettings();
-                        }}
+                        onClick={() => setSettingsOpen(true)}
                         aria-label={t.playerControls}
                         title={t.playerControls}
                         className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
@@ -806,6 +849,7 @@ export function PlayerPreviewModal({
                       allowFullScreen
                       onLoad={() => {
                         sendEmulatorMessage({ type: 'ejs-handheld-mode', enabled: useMobileHandheld });
+                        sendEmulatorMessage({ type: 'ejs-scanlines', enabled: scanlinesRef.current });
                         if (!useMobileHandheld) {
                           iframeRef.current?.focus();
                           iframeRef.current?.contentWindow?.focus();
@@ -1040,6 +1084,110 @@ export function PlayerPreviewModal({
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* In-game Floating Settings & Controls Modal */}
+      {settingsOpen && (
+        <div
+          dir={lang === 'ar' ? 'rtl' : 'ltr'}
+          onClick={() => setSettingsOpen(false)}
+          className={
+            isCssRotatedLandscape
+              ? 'z-[80] flex items-center justify-center bg-black/70 p-2.5'
+              : showPortraitShell
+                ? 'fixed inset-0 z-[80] flex items-end justify-center bg-black/70'
+                : showLandscapeShell
+                  ? 'fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-2.5'
+                  : 'fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4'
+          }
+          style={
+            isCssRotatedLandscape
+              ? {
+                  position: 'fixed',
+                  top: '50%',
+                  left: '50%',
+                  width: '100dvh',
+                  height: '100dvw',
+                  transform: 'translate(-50%, -50%) rotate(90deg)',
+                  transformOrigin: 'center center',
+                }
+              : undefined
+          }
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.settingsTitle}
+            onClick={(e) => e.stopPropagation()}
+            className={`flex flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] border-[var(--border-subtle)] shadow-2xl ${
+              showPortraitShell
+                ? 'w-full max-w-lg max-h-[86dvh] rounded-t-[24px] border-t'
+                : showLandscapeShell
+                  ? 'w-full max-w-lg max-h-[92%] rounded-2xl border'
+                  : 'w-full max-w-xl max-h-[85vh] rounded-2xl border'
+            }`}
+          >
+            {showPortraitShell && (
+              <div
+                className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[var(--border-strong)]/60"
+                aria-hidden="true"
+              />
+            )}
+
+            {/* Sticky Header */}
+            <div className="shrink-0 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Settings className="h-4 w-4 shrink-0 text-[var(--accent)]" strokeWidth={1.75} />
+                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)] truncate">
+                  {t.settingsTitle}
+                </h2>
+                {isPlayable && (
+                  <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--accent-gold)]/40 bg-[var(--accent-gold-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-gold)]">
+                    {t.playerPausedBadge}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                aria-label={t.closeAria}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            {/* Scrollable Body */}
+            <div
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+              style={{ touchAction: 'pan-y' }}
+            >
+              <SettingsView
+                compact
+                lang={lang}
+                onSetLang={onSetLang}
+                theme={theme}
+                onSetTheme={onSetTheme}
+                scanlines={scanlines}
+                onToggleScanlines={onToggleScanlines}
+                tvFrame={tvFrame}
+                onToggleTvFrame={onToggleTvFrame}
+              />
+            </div>
+
+            {/* Sticky Footer */}
+            <div className="shrink-0 flex items-center justify-end border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 safe-pb">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                className="arcade-btn inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs sm:text-sm font-bold text-[#fff8ea]"
+              >
+                <Play className="h-4 w-4 fill-current" strokeWidth={2} />
+                <span>{t.playerResumeBtn}</span>
+              </button>
             </div>
           </div>
         </div>

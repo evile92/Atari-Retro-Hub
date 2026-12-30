@@ -418,6 +418,31 @@
             }
           } else if (data.type === 'ejs-release-all') {
             releaseTouchButtons();
+          } else if (data.type === 'ejs-scanlines') {
+            var sl = document.getElementById('scanlines');
+            if (sl) {
+              sl.style.display = data.enabled ? 'block' : 'none';
+            }
+          } else if (data.type === 'ejs-pause') {
+            var emu = window.EJS_emulator;
+            if (data.paused) {
+              releaseAllButtons();
+              releaseTouchButtons();
+              if (emu && typeof emu.pause === 'function') {
+                try {
+                  emu.pause(true);
+                } catch (e) {}
+              }
+            } else {
+              if (emu && typeof emu.play === 'function') {
+                try {
+                  emu.play(true);
+                } catch (e) {}
+              }
+              try {
+                window.focus();
+              } catch (e) {}
+            }
           }
         });
 

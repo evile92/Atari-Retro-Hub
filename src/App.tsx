@@ -503,13 +503,16 @@ export default function App() {
       {/* Player Modal */}
       <PlayerPreviewModal
         lang={lang}
+        onSetLang={setLang}
+        theme={theme}
+        onSetTheme={handleSetTheme}
         game={playingGame}
         scanlines={scanlines}
+        onToggleScanlines={() => setScanlines((v) => !v)}
         tvFrame={tvFrame}
         onToggleTvFrame={() => setTvFrame((v) => !v)}
         gamepadConnected={gamepad.connected}
         onClose={() => setPlayingGame(null)}
-        onOpenSettings={() => setActiveTab('settings')}
         onOpenImport={() => setImportOpen(true)}
       />
     </div>

@@ -11,6 +11,7 @@ interface SettingsViewProps {
   onToggleScanlines: () => void;
   tvFrame: boolean;
   onToggleTvFrame: () => void;
+  compact?: boolean;
 }
 
 const BUTTON_LABELS: Record<number, string> = {
@@ -35,6 +36,7 @@ export function SettingsView({
   onToggleScanlines,
   tvFrame,
   onToggleTvFrame,
+  compact = false,
 }: SettingsViewProps) {
   const t = TRANSLATIONS[lang];
   const gamepad = useGamepadStatus(true);
@@ -49,14 +51,26 @@ export function SettingsView({
         : 'translate-x-1';
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
-      <div>
-        <h1 className="text-xl font-bold text-[var(--text-primary)]">{t.settingsTitle}</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">{t.settingsSubtitle}</p>
-      </div>
+    <div
+      className={
+        compact
+          ? 'w-full space-y-3.5 p-3.5 sm:p-4'
+          : 'mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6'
+      }
+    >
+      {!compact && (
+        <div>
+          <h1 className="text-xl font-bold text-[var(--text-primary)]">{t.settingsTitle}</h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">{t.settingsSubtitle}</p>
+        </div>
+      )}
 
       {/* Gamepad Live Diagnostics */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+      <section
+        className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${
+          compact ? 'p-3.5 sm:p-4' : 'p-5'
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Gamepad2 className="h-5 w-5 text-[var(--accent)]" strokeWidth={1.75} />
@@ -120,7 +134,11 @@ export function SettingsView({
       </section>
 
       {/* Display & language settings */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+      <section
+        className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-4 ${
+          compact ? 'p-3.5 sm:p-4' : 'p-5'
+        }`}
+      >
         <div className="flex items-center gap-2.5">
           <Monitor className="h-5 w-5 text-[var(--accent)]" strokeWidth={1.75} />
           <h2 className="text-base font-bold text-[var(--text-primary)]">{t.displayHeading}</h2>
