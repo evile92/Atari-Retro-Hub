@@ -38,6 +38,8 @@
         display: none !important;
       }
       body.ejs-suppress-initial-menu .ejs_menu_bar {
+        display: none !important;
+        visibility: hidden !important;
         opacity: 0 !important;
         pointer-events: none !important;
       }
@@ -189,6 +191,13 @@
             ) {
               window.EJS_emulator.menu.close();
             }
+            if (
+              window.EJS_emulator &&
+              window.EJS_emulator.elements &&
+              window.EJS_emulator.elements.menu
+            ) {
+              window.EJS_emulator.elements.menu.classList.add('ejs_menu_bar_hidden');
+            }
             var bar = document.querySelector('.ejs_menu_bar');
             if (bar) bar.classList.add('ejs_menu_bar_hidden');
           } catch (e) {}
@@ -198,11 +207,12 @@
           initialMenuDismissed = true;
           closeEmulatorMenu();
           window.requestAnimationFrame(closeEmulatorMenu);
-          window.setTimeout(closeEmulatorMenu, 50);
+          window.setTimeout(closeEmulatorMenu, 100);
+          window.setTimeout(closeEmulatorMenu, 250);
           window.setTimeout(function () {
             closeEmulatorMenu();
             document.body.classList.remove('ejs-suppress-initial-menu');
-          }, 150);
+          }, 400);
         }
 
         var rafId = 0;
@@ -360,7 +370,7 @@
         function startGamepadBridge() {
           if (bridgeStarted) return;
           bridgeStarted = true;
-          dismissInitialMenu();
+          closeEmulatorMenu();
           if (readyTimer) {
             window.clearInterval(readyTimer);
             readyTimer = 0;
