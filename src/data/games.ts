@@ -44,9 +44,41 @@ export interface GameItem {
   gameCountLabelEn?: string;
 }
 
-// Intentionally empty: ROM files are never bundled in the repository.
-// Users import their own .nes, .a26, .bin, or .zip files locally into IndexedDB.
-export const INITIAL_GAMES: GameItem[] = [];
+// Built-in original homebrew ROM created specifically for Atari Retro Hub.
+// Users can also import their own .nes, .a26, .bin, .gba, or .zip files locally into IndexedDB.
+export const INITIAL_GAMES: GameItem[] = [
+  {
+    id: 'losento-gba',
+    title: 'LOSENTO',
+    arabicSubtitle: 'مغامرة لوسينتو — 3 مراحل',
+    englishSubtitle: 'Losento Adventure — 3 Stages',
+    system: 'gba',
+    isMulticart: false,
+    isLocalReady: true,
+    fileName: 'losento.gba',
+    fileSize: '128 KB',
+    romUrl: '/roms/losento.gba',
+    mapper: 'GBA 32-bit',
+    year: '2026',
+    publisher: 'ATARI RETRO HUB',
+    genreAr: 'منصات ومغامرة',
+    genreEn: 'Platformer',
+    descriptionAr:
+      'لعبة منصات أصلية مصممة خصيصاً لـ Atari Retro Hub! تحكّم بـ لوسينتو عبر 3 مراحل (المرج، غابة الغروب، المعبر الليلي)، واجه الدعسوقة والخنافس والعصافير، وتناول التفاحة الخضراء لزيادة القوة والتفاحة الحمراء لإطلاق كرات الطاقة بزر B.',
+    descriptionEn:
+      'An original 3-stage GBA platformer built for Atari Retro Hub! Guide Losento across Meadow, Sunset Woods, and Starlight Keep, stomp Ladybugs, Beetles, and Birds, eat Green Apples for extra strength, and Red Apples to fire energy orbs with B.',
+    palette: {
+      shellColor: '#2e4f38',
+      shellDark: '#1d3424',
+      topBg: '#182b1e',
+      bodyBg: '#2f5241',
+      accent: '#e6b13e',
+      label: '#f0ead6',
+      text: '#fff8ea',
+    },
+    previewScene: 'jungle',
+  },
+];
 
 export const PALETTE_PRESETS: GamePalette[] = [
   {

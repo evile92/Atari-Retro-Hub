@@ -3,12 +3,15 @@ dist/
 .env
 .env.*
 !.env.example
-public/roms/
+public/roms/*
 *.nes
 *.a26
 *.bin
 *.gba
 *.zip
+!public/roms/losento.gba
+games/losento-gba/*.o
+games/losento-gba/*.elf
 .DS_Store
 Thumbs.db
 *.log
