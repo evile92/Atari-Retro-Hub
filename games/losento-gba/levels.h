@@ -39,17 +39,35 @@ typedef struct {
 
 typedef struct {
     const char *name;
-    u16 sky;
+    /* 3-stop HDMA sky gradient */
+    u16 sky_top;
+    u16 sky_mid;
+    u16 sky_bot;
+    /* Foreground terrain (Pal 0) */
     u16 grass_hi;
     u16 grass_sh;
     u16 dirt_main;
     u16 dirt_dark;
     u16 dirt_hi;
+    /* Wood / Brick / Stone platforms (Pal 1) */
     u16 wood_main;
     u16 wood_dark;
     u16 wood_hi;
+    /* Clouds (Pal 5) */
     u16 cloud_hi;
     u16 cloud_sh;
+    /* BG2 Midground hills / castle (Pal 4) */
+    u16 hill_hi;
+    u16 hill_mid;
+    u16 hill_dark;
+    /* BG3 Distant mountains (Pal 5) */
+    u16 mtn_hi;
+    u16 mtn_dark;
+    /* Level props: bushes, flowers, tufts (Pal 3) */
+    u16 prop_hi;
+    u16 prop_mid;
+    u16 prop_dark;
+    u16 flower_col;
     u8  is_night;
     const u8 *ground_gaps;  /* pairs of (start_tx, len) ending with 0,0 */
     const u8 *blocks;       /* triples of (tx, ty, tile_id) ending with 0,0,0 */
@@ -251,17 +269,28 @@ static const ItemSpawn L3_ITEMS[] = {
 static const LevelDef LEVELS[3] = {
     {
         "MEADOW",
-        RGB15(11, 22, 31), /* bright sky */
-        RGB15(8, 25, 9),   /* grass hi */
-        RGB15(4, 17, 6),   /* grass sh */
-        RGB15(19, 12, 6),  /* dirt */
-        RGB15(13, 8, 4),   /* dirt dark */
-        RGB15(23, 16, 9),  /* dirt hi */
-        RGB15(22, 14, 7),  /* wood */
-        RGB15(14, 8, 3),   /* wood dark */
-        RGB15(28, 20, 11), /* wood hi */
-        RGB15(31, 31, 31), /* cloud hi */
-        RGB15(23, 27, 31), /* cloud sh */
+        RGB15(6, 17, 30),  /* sky_top: crisp azure */
+        RGB15(13, 24, 31), /* sky_mid: bright sky */
+        RGB15(24, 29, 31), /* sky_bot: sunlit horizon mist */
+        RGB15(10, 27, 9),  /* grass_hi */
+        RGB15(3, 16, 5),   /* grass_sh */
+        RGB15(18, 11, 5),  /* dirt_main */
+        RGB15(12, 7, 3),   /* dirt_dark */
+        RGB15(23, 16, 9),  /* dirt_hi */
+        RGB15(22, 14, 7),  /* wood_main */
+        RGB15(13, 7, 3),   /* wood_dark */
+        RGB15(29, 21, 12), /* wood_hi */
+        RGB15(31, 31, 31), /* cloud_hi */
+        RGB15(22, 27, 31), /* cloud_sh */
+        RGB15(8, 22, 12),  /* hill_hi */
+        RGB15(5, 16, 9),   /* hill_mid */
+        RGB15(3, 11, 7),   /* hill_dark */
+        RGB15(15, 22, 27), /* mtn_hi */
+        RGB15(10, 16, 23), /* mtn_dark */
+        RGB15(9, 26, 9),   /* prop_hi */
+        RGB15(5, 19, 6),   /* prop_mid */
+        RGB15(3, 12, 4),   /* prop_dark */
+        RGB15(31, 14, 18), /* flower_col: meadow pink */
         0,
         L1_GAPS, L1_BLOCKS,
         L1_ENEMIES, (int)(sizeof(L1_ENEMIES) / sizeof(L1_ENEMIES[0])),
@@ -269,17 +298,28 @@ static const LevelDef LEVELS[3] = {
     },
     {
         "SUNSET",
-        RGB15(27, 13, 7),  /* sunset sky */
-        RGB15(18, 22, 6),  /* autumn grass hi */
-        RGB15(11, 14, 4),  /* grass sh */
-        RGB15(16, 9, 5),   /* soil */
-        RGB15(10, 5, 3),   /* soil dark */
-        RGB15(21, 13, 8),  /* soil hi */
-        RGB15(21, 12, 5),  /* wood */
-        RGB15(12, 6, 2),   /* wood dark */
-        RGB15(28, 18, 8),  /* wood hi */
-        RGB15(31, 25, 19), /* warm cloud */
-        RGB15(25, 15, 10), /* warm cloud sh */
+        RGB15(15, 7, 16),  /* sky_top: twilight violet */
+        RGB15(29, 13, 7),  /* sky_mid: fiery orange */
+        RGB15(31, 23, 10), /* sky_bot: golden amber glow */
+        RGB15(20, 22, 6),  /* grass_hi */
+        RGB15(11, 13, 3),  /* grass_sh */
+        RGB15(16, 9, 5),   /* dirt_main */
+        RGB15(10, 5, 3),   /* dirt_dark */
+        RGB15(22, 14, 8),  /* dirt_hi */
+        RGB15(21, 12, 5),  /* wood_main */
+        RGB15(12, 6, 2),   /* wood_dark */
+        RGB15(29, 19, 9),  /* wood_hi */
+        RGB15(31, 26, 18), /* cloud_hi */
+        RGB15(23, 12, 11), /* cloud_sh */
+        RGB15(15, 12, 7),  /* hill_hi */
+        RGB15(11, 7, 6),   /* hill_mid */
+        RGB15(7, 4, 5),    /* hill_dark */
+        RGB15(19, 10, 12), /* mtn_hi */
+        RGB15(12, 6, 10),  /* mtn_dark */
+        RGB15(23, 18, 5),  /* prop_hi: autumn gold */
+        RGB15(16, 11, 4),  /* prop_mid */
+        RGB15(9, 6, 3),    /* prop_dark */
+        RGB15(31, 21, 6),  /* flower_col: marigold */
         0,
         L2_GAPS, L2_BLOCKS,
         L2_ENEMIES, (int)(sizeof(L2_ENEMIES) / sizeof(L2_ENEMIES[0])),
@@ -287,17 +327,28 @@ static const LevelDef LEVELS[3] = {
     },
     {
         "NIGHT",
-        RGB15(3, 4, 10),   /* starry night sky */
-        RGB15(9, 13, 19),  /* moonlit top */
-        RGB15(5, 8, 13),   /* top sh */
-        RGB15(7, 8, 12),   /* stone dirt */
-        RGB15(4, 4, 7),    /* dark */
-        RGB15(12, 13, 18), /* hi */
-        RGB15(13, 14, 20), /* stone platform */
-        RGB15(7, 8, 12),   /* dark */
-        RGB15(20, 22, 27), /* hi */
-        RGB15(20, 22, 28), /* distant cloud */
-        RGB15(9, 11, 18),  /* cloud sh */
+        RGB15(1, 2, 7),    /* sky_top: midnight indigo */
+        RGB15(3, 5, 13),   /* sky_mid: royal night */
+        RGB15(7, 9, 19),   /* sky_bot: moonlit horizon */
+        RGB15(12, 16, 24), /* grass_hi (stone highlight) */
+        RGB15(5, 8, 13),   /* grass_sh */
+        RGB15(8, 9, 14),   /* dirt_main */
+        RGB15(4, 4, 8),    /* dirt_dark */
+        RGB15(13, 15, 21), /* dirt_hi */
+        RGB15(13, 14, 21), /* wood_main (castle stone) */
+        RGB15(7, 8, 12),   /* wood_dark */
+        RGB15(21, 23, 29), /* wood_hi */
+        RGB15(16, 18, 25), /* cloud_hi */
+        RGB15(8, 10, 16),  /* cloud_sh */
+        RGB15(7, 9, 15),   /* hill_hi (castle silhouette) */
+        RGB15(5, 6, 11),   /* hill_mid */
+        RGB15(2, 3, 7),    /* hill_dark */
+        RGB15(9, 12, 21),  /* mtn_hi */
+        RGB15(4, 6, 13),   /* mtn_dark */
+        RGB15(10, 13, 20), /* prop_hi */
+        RGB15(6, 8, 14),   /* prop_mid */
+        RGB15(3, 4, 9),    /* prop_dark */
+        RGB15(20, 26, 31), /* flower_col: pale frost */
         1,
         L3_GAPS, L3_BLOCKS,
         L3_ENEMIES, (int)(sizeof(L3_ENEMIES) / sizeof(L3_ENEMIES[0])),
@@ -306,8 +357,10 @@ static const LevelDef LEVELS[3] = {
 };
 
 static inline int is_solid_tile(u8 t) {
-    return (t == T_GRASS_TOP || t == T_DIRT || t == T_BRICK ||
-            t == T_QBLOCK || t == T_QUSED || t == T_WOOD || t == T_STONE);
+    return (t == T_GRASS_TOP || t == T_GRASS_L || t == T_GRASS_R ||
+            t == T_DIRT || t == T_DIRT_DEEP || t == T_DIRT_L || t == T_DIRT_R ||
+            t == T_BRICK || t == T_QBLOCK || t == T_QUSED ||
+            t == T_WOOD || t == T_STONE || t == T_STONE_TOP);
 }
 
 static void build_level_map(int lvl_idx, u8 map[MAP_H][MAP_W]) {
@@ -318,16 +371,40 @@ static void build_level_map(int lvl_idx, u8 map[MAP_H][MAP_W]) {
         }
     }
 
-    u8 top_tile = (lvl_idx == 2) ? T_STONE : T_GRASS_TOP;
-    u8 sub_tile = (lvl_idx == 2) ? T_STONE : T_DIRT;
+    u8 top_tile  = (lvl_idx == 2) ? T_STONE_TOP : T_GRASS_TOP;
+    u8 sub_tile  = (lvl_idx == 2) ? T_STONE     : T_DIRT;
+    u8 deep_tile = (lvl_idx == 2) ? T_STONE     : T_DIRT_DEEP;
 
     /* Solid base floor rows 17..19 */
     fill_rect(map, 0, 17, MAP_W, 1, top_tile);
-    fill_rect(map, 0, 18, MAP_W, 2, sub_tile);
+    fill_rect(map, 0, 18, MAP_W, 1, sub_tile);
+    fill_rect(map, 0, 19, MAP_W, 1, deep_tile);
 
     /* Cut gaps */
     for (int i = 0; lv->ground_gaps[i + 1] != 0; i += 2) {
         fill_rect(map, lv->ground_gaps[i], 17, lv->ground_gaps[i + 1], 3, T_EMPTY);
+    }
+
+    /* Solid landing pedestal under flag */
+    fill_rect(map, FLAG_TILE_X - 2, 17, 10, 1, top_tile);
+    fill_rect(map, FLAG_TILE_X - 2, 18, 10, 1, sub_tile);
+    fill_rect(map, FLAG_TILE_X - 2, 19, 10, 1, deep_tile);
+
+    /* Round cliff edges next to gaps for Meadow & Sunset */
+    if (lvl_idx != 2) {
+        for (int x = 1; x < MAP_W - 1; x++) {
+            if (map[17][x] == T_GRASS_TOP) {
+                if (map[17][x - 1] == T_EMPTY) {
+                    map[17][x] = T_GRASS_L;
+                    map[18][x] = T_DIRT_L;
+                    map[19][x] = T_DIRT_L;
+                } else if (map[17][x + 1] == T_EMPTY) {
+                    map[17][x] = T_GRASS_R;
+                    map[18][x] = T_DIRT_R;
+                    map[19][x] = T_DIRT_R;
+                }
+            }
+        }
     }
 
     /* Place floating platforms & ? blocks */
@@ -340,14 +417,59 @@ static void build_level_map(int lvl_idx, u8 map[MAP_H][MAP_W]) {
         }
     }
 
+    /* Scatter pass-through background props on row 16 */
+    for (int x = 5; x < FLAG_TILE_X - 2; x++) {
+        if (map[16][x] != T_EMPTY) continue;
+        if (!is_solid_tile(map[17][x])) continue;
+        /* Keep props clear of cliff edge tiles */
+        if (map[17][x] == T_GRASS_L || map[17][x] == T_GRASS_R) continue;
+
+        int pat = x & 15;
+        if (lvl_idx == 0) {
+            /* Meadow: lush bushes, wildflowers, grass tufts */
+            if (pat == 1 && is_solid_tile(map[17][x + 1]) && is_solid_tile(map[17][x + 2]) &&
+                map[17][x + 1] != T_GRASS_R && map[17][x + 2] != T_GRASS_R &&
+                map[16][x + 1] == T_EMPTY && map[16][x + 2] == T_EMPTY) {
+                map[16][x]     = T_BUSH_L;
+                map[16][x + 1] = T_BUSH_M;
+                map[16][x + 2] = T_BUSH_R;
+            } else if (pat == 6) {
+                map[16][x] = T_FLOWER_1;
+            } else if (pat == 9) {
+                map[16][x] = T_TUFT;
+            } else if (pat == 12) {
+                map[16][x] = T_FLOWER_2;
+            }
+        } else if (lvl_idx == 1) {
+            /* Sunset: autumn bushes, wooden fences, tufts */
+            if (pat == 2 && is_solid_tile(map[17][x + 1]) && map[16][x + 1] == T_EMPTY &&
+                map[17][x + 1] != T_GRASS_R) {
+                map[16][x]     = T_FENCE;
+                map[16][x + 1] = T_FENCE;
+            } else if (pat == 7 && is_solid_tile(map[17][x + 1]) && is_solid_tile(map[17][x + 2]) &&
+                       map[17][x + 1] != T_GRASS_R && map[17][x + 2] != T_GRASS_R &&
+                       map[16][x + 1] == T_EMPTY && map[16][x + 2] == T_EMPTY) {
+                map[16][x]     = T_BUSH_L;
+                map[16][x + 1] = T_BUSH_M;
+                map[16][x + 2] = T_BUSH_R;
+            } else if (pat == 13) {
+                map[16][x] = T_TUFT;
+            }
+        } else {
+            /* Night: flickering wall torches & tufts */
+            if (pat == 3 || pat == 11) {
+                map[16][x] = T_TORCH;
+            } else if (pat == 7) {
+                map[16][x] = T_TUFT;
+            }
+        }
+    }
+
     /* Finish flagpole at x = FLAG_TILE_X */
     map[11][FLAG_TILE_X] = T_FLAG_TOP;
     for (int y = 12; y <= 16; y++) {
         map[y][FLAG_TILE_X] = T_FLAG_POLE;
     }
-    /* Solid landing pedestal under flag */
-    fill_rect(map, FLAG_TILE_X - 2, 17, 10, 1, top_tile);
-    fill_rect(map, FLAG_TILE_X - 2, 18, 10, 2, sub_tile);
 }
 
 #endif

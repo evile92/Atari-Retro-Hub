@@ -57,7 +57,7 @@ export const INITIAL_GAMES: GameItem[] = [
     isLocalReady: true,
     fileName: 'losento.gba',
     fileSize: '128 KB',
-    romUrl: '/roms/losento.gba',
+    romUrl: '/roms/losento.gba?v=2',
     mapper: 'GBA 32-bit',
     year: '2026',
     publisher: 'ATARI RETRO HUB',

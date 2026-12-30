@@ -17,6 +17,7 @@ typedef signed int         s32;
 #define REG_BG0CNT         (*(volatile u16 *)(REG_BASE + 0x0008))
 #define REG_BG1CNT         (*(volatile u16 *)(REG_BASE + 0x000A))
 #define REG_BG2CNT         (*(volatile u16 *)(REG_BASE + 0x000C))
+#define REG_BG3CNT         (*(volatile u16 *)(REG_BASE + 0x000E))
 
 #define REG_BG0HOFS        (*(volatile u16 *)(REG_BASE + 0x0010))
 #define REG_BG0VOFS        (*(volatile u16 *)(REG_BASE + 0x0012))
@@ -24,6 +25,37 @@ typedef signed int         s32;
 #define REG_BG1VOFS        (*(volatile u16 *)(REG_BASE + 0x0016))
 #define REG_BG2HOFS        (*(volatile u16 *)(REG_BASE + 0x0018))
 #define REG_BG2VOFS        (*(volatile u16 *)(REG_BASE + 0x001A))
+#define REG_BG3HOFS        (*(volatile u16 *)(REG_BASE + 0x001C))
+#define REG_BG3VOFS        (*(volatile u16 *)(REG_BASE + 0x001E))
+
+/* Color Special Effects (Alpha Blending) */
+#define REG_BLDCNT         (*(volatile u16 *)(REG_BASE + 0x0050))
+#define REG_BLDALPHA       (*(volatile u16 *)(REG_BASE + 0x0052))
+
+#define BLDCNT_SRC_BG0     (1 << 0)
+#define BLDCNT_SRC_BG1     (1 << 1)
+#define BLDCNT_SRC_BG2     (1 << 2)
+#define BLDCNT_SRC_BG3     (1 << 3)
+#define BLDCNT_SRC_OBJ     (1 << 4)
+#define BLDCNT_SRC_BD      (1 << 5)
+#define BLDCNT_MODE_ALPHA  (1 << 6)
+#define BLDCNT_DST_BG0     (1 << 8)
+#define BLDCNT_DST_BG1     (1 << 9)
+#define BLDCNT_DST_BG2     (1 << 10)
+#define BLDCNT_DST_BG3     (1 << 11)
+#define BLDCNT_DST_OBJ     (1 << 12)
+#define BLDCNT_DST_BD      (1 << 13)
+
+#define BLDALPHA(eva, evb) ((u16)(((eva) & 31) | (((evb) & 31) << 8)))
+
+/* DMA0 (HBlank DMA for scanline sky gradients) */
+#define REG_DMA0SAD        (*(volatile u32 *)(REG_BASE + 0x00B0))
+#define REG_DMA0DAD        (*(volatile u32 *)(REG_BASE + 0x00B4))
+#define REG_DMA0CNT_L      (*(volatile u16 *)(REG_BASE + 0x00B8))
+#define REG_DMA0CNT_H      (*(volatile u16 *)(REG_BASE + 0x00BA))
+
+/* ENABLE (0x8000) | START_HBLANK (0x2000) | REPEAT (0x0200) | DST_FIXED (0x0040) | SRC_INC | 16BIT */
+#define DMA_HDMA_16        0xA240
 
 /* Display control flags */
 #define DCNT_MODE0         0x0000
@@ -31,6 +63,7 @@ typedef signed int         s32;
 #define DCNT_BG0           0x0100
 #define DCNT_BG1           0x0200
 #define DCNT_BG2           0x0400
+#define DCNT_BG3           0x0800
 #define DCNT_OBJ           0x1000
 
 /* BG control helper */
@@ -61,13 +94,17 @@ typedef struct {
 
 #define ATTR0_HIDE         0x0200
 #define ATTR0_4BPP         0x0000
+#define ATTR0_BLEND        0x0400
 #define ATTR0_SQUARE       0x0000
+#define ATTR0_WIDE         0x4000
 #define ATTR0_Y(y)         ((u16)(y) & 0x00FF)
 
 #define ATTR1_X(x)         ((u16)(x) & 0x01FF)
 #define ATTR1_HFLIP        0x1000
 #define ATTR1_VFLIP        0x2000
 #define ATTR1_SIZE_8       0x0000
+#define ATTR1_SIZE_8x8     0x0000
+#define ATTR1_SIZE_16x8    0x0000
 #define ATTR1_SIZE_16      0x4000
 
 #define ATTR2_ID(t)        ((u16)(t) & 0x03FF)
