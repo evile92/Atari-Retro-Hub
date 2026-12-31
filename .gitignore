@@ -10,8 +10,11 @@ public/roms/*
 *.gba
 *.zip
 !public/roms/losento.gba
+!public/roms/stellar-kick.gba
 games/losento-gba/*.o
 games/losento-gba/*.elf
+games/stellar-kick-gba/*.o
+games/stellar-kick-gba/*.elf
 .DS_Store
 Thumbs.db
 *.log

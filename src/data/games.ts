@@ -7,7 +7,8 @@ export type PreviewScene =
   | 'space'
   | 'maze'
   | 'racing'
-  | 'boxing';
+  | 'boxing'
+  | 'soccer';
 
 export interface GamePalette {
   shellColor: string;
@@ -77,6 +78,37 @@ export const INITIAL_GAMES: GameItem[] = [
       text: '#fff8ea',
     },
     previewScene: 'jungle',
+  },
+  {
+    id: 'stellar-kick-gba',
+    title: 'STELLAR KICK',
+    arabicSubtitle: 'ضربات الجزاء الاحترافية — بطولة',
+    englishSubtitle: 'Penalty Shootout Championship',
+    system: 'gba',
+    isMulticart: false,
+    isLocalReady: true,
+    fileName: 'stellar-kick.gba',
+    fileSize: '128 KB',
+    romUrl: '/roms/stellar-kick.gba?v=1',
+    mapper: 'GBA 32-bit',
+    year: '2026',
+    publisher: 'ATARI RETRO HUB',
+    genreAr: 'رياضة • كرة قدم',
+    genreEn: 'Sports • Football',
+    descriptionAr:
+      'لعبة ركلات جزاء أصلية بجودة عالية على نظام GBA! تحكّم بزاوية التسديد والقوة والدقّة والالتفاف (L/R)، وبدّل بين التسديد وحراسة المرمى في بطولة من 5 ركلات + ركلات الحسم المفاجئة، مع 3 مستويات صعوبة وملعب ليلي بـ 60 إطار/ثانية.',
+    descriptionEn:
+      'An original high-craft GBA penalty shootout! Dial in aim, power precision, and curve (L/R), alternating between Striker and Goalkeeper across a 5-round championship with Sudden Death, 3 difficulty tiers, and a 60 FPS night stadium.',
+    palette: {
+      shellColor: '#1b3152',
+      shellDark: '#0f1e34',
+      topBg: '#0c1627',
+      bodyBg: '#175432',
+      accent: '#f0b949',
+      label: '#f2f5f9',
+      text: '#fff8ea',
+    },
+    previewScene: 'soccer',
   },
 ];
 

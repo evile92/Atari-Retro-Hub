@@ -33,8 +33,12 @@
 
 **Live Demo:** [https://atari-retro-hub.vercel.app](https://atari-retro-hub.vercel.app)
 
-> **Important — Demo Game Only (No Commercial ROMs):**
-> This repository includes **LOSENTO** (`public/roms/losento.gba`), an original 3-stage homebrew GBA platformer included **solely as a demo game to test the emulator**. No commercial or original copyrighted games are bundled — you must find and import your own ROM files yourself. Every game you add is saved **locally inside your browser's `IndexedDB`** and launched locally via `URL.createObjectURL`—never uploaded to GitHub, Vercel, or any external server.
+> **Important — Demo Games Only (No Commercial ROMs):**
+> This repository includes two original homebrew GBA games included **solely as demos to test the emulator**:
+> - **LOSENTO** (`public/roms/losento.gba`) — an original 3-stage GBA platformer.
+> - **STELLAR KICK** (`public/roms/stellar-kick.gba`) — an original 60 FPS GBA football penalty shootout (Striker & Goalkeeper modes, 5 rounds + Sudden Death, curve shots, and 3 difficulty levels).
+>
+> No commercial or original copyrighted games are bundled — you must find and import your own ROM files yourself. Every game you add is saved **locally inside your browser's `IndexedDB`** and launched locally via `URL.createObjectURL`—never uploaded to GitHub, Vercel, or any external server.
 
 ### Supported Consoles & Formats
 
@@ -116,8 +120,12 @@ npm run build
 
 **المعاينة الحية:** [https://atari-retro-hub.vercel.app](https://atari-retro-hub.vercel.app)
 
-> **مهم — لعبة تجريبية فقط (بدون ألعاب تجارية أصلية):**
-> يحتوي هذا المستودع على **LOSENTO (لوسينتو)** (`public/roms/losento.gba`)، وهي لعبة منصات أصلية من 3 مراحل لنظام GBA مضافة **كمجرد لعبة تجريبية لتجربة المحاكي فقط**. أما الألعاب الأصلية والتجارية فغير مضمّنة إطلاقاً، ويجب عليك البحث عنها بنفسك وإضافتها. جميع الألعاب التي تستوردها تُحفظ **محلياً داخل متصفح جهازك عبر `IndexedDB`** فقط وتُشغَّل محلياً عبر `URL.createObjectURL` دون رفعها إلى GitHub أو Vercel أو أي خادم خارجي.
+> **مهم — ألعاب تجريبية فقط (بدون ألعاب تجارية أصلية):**
+> يحتوي هذا المستودع على لعبتين أصليتين لنظام GBA مضافتين **كمجرد ألعاب تجريبية لتجربة المحاكي فقط**:
+> - **LOSENTO (لوسينتو)** (`public/roms/losento.gba`) — لعبة منصات أصلية من 3 مراحل.
+> - **STELLAR KICK** (`public/roms/stellar-kick.gba`) — لعبة ركلات جزاء كرة قدم أصلية بـ 60 إطار/ثانية (وضعا التسديد وحراسة المرمى، 5 ركلات + الحسم المفاجئ، تسديد ملتف، و3 مستويات صعوبة).
+>
+> أما الألعاب الأصلية والتجارية فغير مضمّنة إطلاقاً، ويجب عليك البحث عنها بنفسك وإضافتها. جميع الألعاب التي تستوردها تُحفظ **محلياً داخل متصفح جهازك عبر `IndexedDB`** فقط وتُشغَّل محلياً عبر `URL.createObjectURL` دون رفعها إلى GitHub أو Vercel أو أي خادم خارجي.
 
 ### الأنظمة والامتدادات المدعومة
 

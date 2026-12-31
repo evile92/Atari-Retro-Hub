@@ -212,6 +212,37 @@ function SceneGlyph({ scene, accent }: { scene: GameItem['previewScene']; accent
           <circle cx="98" cy="109" r="11" fill="#1c1815" />
         </g>
       );
+    case 'soccer':
+      return (
+        <g>
+          {/* Night sky & floodlight beams */}
+          <rect x="0" y="72" width="160" height="36" fill="#0d1b33" />
+          <polygon points="14,76 52,108 26,108" fill="rgba(240,210,120,0.16)" />
+          <polygon points="146,76 134,108 108,108" fill="rgba(240,210,120,0.16)" />
+          <rect x="8" y="74" width="14" height="6" rx="1" fill="#f8fafc" />
+          <rect x="138" y="74" width="14" height="6" rx="1" fill="#f8fafc" />
+          {/* Emerald mowed pitch */}
+          <rect x="0" y="108" width="160" height="38" fill="#166031" />
+          <rect x="0" y="116" width="160" height="9" fill="#1c733b" />
+          <rect x="0" y="133" width="160" height="13" fill="#1c733b" />
+          {/* Goal line & perspective box */}
+          <line x1="0" y1="108" x2="160" y2="108" stroke="#f8fafc" strokeWidth="1.5" />
+          <polygon points="34,108 126,108 144,142 16,142" fill="none" stroke="rgba(248,250,252,0.75)" strokeWidth="1.5" />
+          {/* Goal frame & net */}
+          <rect x="44" y="84" width="72" height="24" fill="rgba(255,255,255,0.08)" stroke="#f8fafc" strokeWidth="2.5" />
+          <line x1="62" y1="84" x2="62" y2="108" stroke="rgba(226,232,240,0.35)" strokeWidth="1" />
+          <line x1="80" y1="84" x2="80" y2="108" stroke="rgba(226,232,240,0.35)" strokeWidth="1" />
+          <line x1="98" y1="84" x2="98" y2="108" stroke="rgba(226,232,240,0.35)" strokeWidth="1" />
+          <line x1="44" y1="92" x2="116" y2="92" stroke="rgba(226,232,240,0.35)" strokeWidth="1" />
+          <line x1="44" y1="100" x2="116" y2="100" stroke="rgba(226,232,240,0.35)" strokeWidth="1" />
+          {/* Penalty spot & crisp football */}
+          <ellipse cx="80" cy="133" rx="9" ry="3" fill="rgba(0,0,0,0.35)" />
+          <circle cx="80" cy="126" r="8" fill="#f8fafc" stroke="#1e293b" strokeWidth="1.5" />
+          <polygon points="80,122 83,125 82,129 78,129 77,125" fill="#1e293b" />
+          {/* Aim reticle accent */}
+          <circle cx="104" cy="92" r="4" fill="none" stroke={accent} strokeWidth="1.5" />
+        </g>
+      );
   }
 }
 
