@@ -5,6 +5,7 @@ import {
   Gamepad2,
   Loader2,
   Maximize2,
+  Menu,
   Minimize2,
   Palette,
   Play,
@@ -23,6 +24,7 @@ import {
   HandheldDPad,
   HandheldMetaButtons,
   HandheldShoulderButton,
+  HandheldSlateMetaButton,
   type HandheldShellTheme,
 } from './MobileHandheldControls';
 
@@ -74,7 +76,8 @@ export function PlayerPreviewModal({
   const [shellTheme, setShellTheme] = useState<HandheldShellTheme>(() => {
     try {
       const saved = window.localStorage.getItem('atari_hub_handheld_theme');
-      return saved === 'charcoal' ? 'charcoal' : 'classic';
+      if (saved === 'charcoal' || saved === 'slate') return saved;
+      return 'classic';
     } catch {
       return 'classic';
     }
@@ -119,7 +122,8 @@ export function PlayerPreviewModal({
 
   const toggleShellTheme = useCallback(() => {
     setShellTheme((prev) => {
-      const next: HandheldShellTheme = prev === 'classic' ? 'charcoal' : 'classic';
+      const next: HandheldShellTheme =
+        prev === 'classic' ? 'charcoal' : prev === 'charcoal' ? 'slate' : 'classic';
       try {
         window.localStorage.setItem('atari_hub_handheld_theme', next);
       } catch {
@@ -346,9 +350,17 @@ export function PlayerPreviewModal({
   }
 
   const isCharcoalShell = shellTheme === 'charcoal';
+  const isSlateShell = shellTheme === 'slate';
   const showLandscapeShell = useMobileHandheld && isHandheldLandscape;
   const showPortraitShell = useMobileHandheld && !isHandheldLandscape;
   const fsActive = isFullscreen || mobileFsActive;
+  const shellThemeLabel = isSlateShell
+    ? t.playerShellSlate
+    : isCharcoalShell
+      ? t.playerShellCharcoal
+      : t.playerShellClassic;
+  const platformBadgeLabel =
+    game.system === 'nes' ? 'NES' : game.system === 'gba' ? 'GBA' : 'ATARI 2600';
 
   const toggleFullscreen = () => {
     const orientationApi = screen.orientation as
@@ -391,27 +403,38 @@ export function PlayerPreviewModal({
   };
 
   const handheldShellStyle: React.CSSProperties | undefined = useMobileHandheld
-    ? isCharcoalShell
+    ? isSlateShell
       ? {
-          background: 'linear-gradient(160deg, #25201c 0%, #1a1613 60%, #14110e 100%)',
-          boxShadow: 'inset 0 2px 1px rgba(255,248,234,0.08), inset 0 -4px 8px rgba(0,0,0,0.45)',
+          background: 'linear-gradient(180deg, #3b526e 0%, #314660 60%, #283b52 100%)',
         }
-      : {
-          background: 'linear-gradient(160deg, #d8d3c8 0%, #c4beb0 60%, #b3ac9d 100%)',
-          boxShadow: 'inset 0 2px 1px rgba(255,255,255,0.65), inset 0 -4px 6px rgba(0,0,0,0.25)',
-        }
+      : isCharcoalShell
+        ? {
+            background: 'linear-gradient(160deg, #25201c 0%, #1a1613 60%, #14110e 100%)',
+            boxShadow: 'inset 0 2px 1px rgba(255,248,234,0.08), inset 0 -4px 8px rgba(0,0,0,0.45)',
+          }
+        : {
+            background: 'linear-gradient(160deg, #d8d3c8 0%, #c4beb0 60%, #b3ac9d 100%)',
+            boxShadow: 'inset 0 2px 1px rgba(255,255,255,0.65), inset 0 -4px 6px rgba(0,0,0,0.25)',
+          }
     : undefined;
 
   const handheldBezelStyle: React.CSSProperties | undefined = useMobileHandheld
-    ? isCharcoalShell
-      ? {
-          background: 'linear-gradient(180deg, #1b1714 0%, #110e0c 100%)',
-          boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.8)',
-        }
-      : {
-          background: 'linear-gradient(180deg, #3c3a40 0%, #2a282e 100%)',
-          boxShadow: 'inset 0 2px 5px rgba(0,0,0,0.65)',
-        }
+    ? isSlateShell
+      ? showLandscapeShell
+        ? {
+            background: 'rgba(13, 22, 34, 0.55)',
+            boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.45)',
+          }
+        : undefined
+      : isCharcoalShell
+        ? {
+            background: 'linear-gradient(180deg, #1b1714 0%, #110e0c 100%)',
+            boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.8)',
+          }
+        : {
+            background: 'linear-gradient(180deg, #3c3a40 0%, #2a282e 100%)',
+            boxShadow: 'inset 0 2px 5px rgba(0,0,0,0.65)',
+          }
     : undefined;
 
   return (
@@ -476,19 +499,17 @@ export function PlayerPreviewModal({
                 type="button"
                 onClick={toggleShellTheme}
                 aria-label={t.playerShellToggleTitle}
-                title={`${t.playerShellToggleTitle}: ${
-                  isCharcoalShell ? t.playerShellCharcoal : t.playerShellClassic
-                }`}
+                title={`${t.playerShellToggleTitle}: ${shellThemeLabel}`}
                 className={`flex h-8 items-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold transition-colors ${
-                  isCharcoalShell
-                    ? 'border-[#e6a82e]/60 bg-[#e6a82e]/15 text-[#f5c762]'
-                    : 'border-[#8c8679] bg-[#d8d3c8] text-[#2a282e]'
+                  isSlateShell
+                    ? 'border-white/25 bg-[#314660] text-[#dce7f3]'
+                    : isCharcoalShell
+                      ? 'border-[#e6a82e]/60 bg-[#e6a82e]/15 text-[#f5c762]'
+                      : 'border-[#8c8679] bg-[#d8d3c8] text-[#2a282e]'
                 }`}
               >
                 <Palette className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                <span className="hidden xs:inline">
-                  {isCharcoalShell ? t.playerShellCharcoal : t.playerShellClassic}
-                </span>
+                <span className="hidden xs:inline">{shellThemeLabel}</span>
               </button>
             )}
 
@@ -595,7 +616,9 @@ export function PlayerPreviewModal({
                 useDesktopTvFrame
                   ? 'p-5 lg:p-6 bg-[#0e0c0a]'
                   : showPortraitShell
-                    ? 'p-1.5 bg-[#0e0c0a]'
+                    ? isSlateShell
+                      ? 'p-0 bg-[#1d2d42]'
+                      : 'p-1.5 bg-[#0e0c0a]'
                     : 'p-0 bg-[#14110f]'
               }`}
               onClick={() => {
@@ -604,7 +627,7 @@ export function PlayerPreviewModal({
                 iframeRef.current?.contentWindow?.focus();
               }}
             >
-              {/* Single stable wrapper across Desktop TV Frame, Mobile Portrait Game Boy, and Mobile Landscape Handheld so toggling never unmounts/restarts the iframe */}
+              {/* Single stable wrapper across Desktop TV Frame, Mobile Portrait Game Boy, Night Blue Modern, and Mobile Landscape Handheld so toggling never unmounts/restarts the iframe */}
               <div
                 className={
                   useDesktopTvFrame
@@ -612,11 +635,13 @@ export function PlayerPreviewModal({
                     : showLandscapeShell
                       ? `grid grid-cols-[minmax(148px,1fr)_minmax(0,2fr)_minmax(148px,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 px-3 py-2 ${
                           isCssRotatedLandscape ? 'z-[60] rounded-none' : 'h-full w-full rounded-none'
-                        } ${isCharcoalShell ? 'border-0' : 'border-2 border-[#8c8679]'}`
+                        } ${isCharcoalShell || isSlateShell ? 'border-0' : 'border-2 border-[#8c8679]'}`
                       : showPortraitShell
-                        ? `grid grid-cols-2 grid-rows-[auto_auto_1fr_auto] w-full h-full max-w-[440px] rounded-t-[20px] rounded-bl-[20px] rounded-br-[44px] border-2 px-3 pt-2.5 pb-4 ${
-                            isCharcoalShell ? 'border-[#3a3027]' : 'border-[#8c8679]'
-                          }`
+                        ? isSlateShell
+                          ? 'grid grid-cols-2 grid-rows-[minmax(108px,1fr)_auto_auto_minmax(156px,1.15fr)_auto] w-full h-full max-w-[460px] mx-auto rounded-none border-0 p-0 overflow-hidden'
+                          : `grid grid-cols-2 grid-rows-[auto_auto_1fr_auto] w-full h-full max-w-[440px] rounded-t-[20px] rounded-bl-[20px] rounded-br-[44px] border-2 px-3 pt-2.5 pb-4 ${
+                              isCharcoalShell ? 'border-[#3a3027]' : 'border-[#8c8679]'
+                            }`
                         : 'flex flex-col h-full w-full'
                 }
                 style={
@@ -649,24 +674,37 @@ export function PlayerPreviewModal({
                         className="h-2 w-2 shrink-0 rounded-full bg-[#e54b27]"
                         style={{ boxShadow: '0 0 6px #e54b27' }}
                       />
-                      <span
-                        className={`font-pixel text-[10px] tracking-[0.14em] truncate ${
-                          isCharcoalShell ? 'text-[#e6a82e]' : 'text-[#47433c]'
-                        }`}
-                      >
-                        {game.title}
-                      </span>
+                      {isSlateShell ? (
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[11px] font-bold tracking-[0.18em] text-[#dce7f3] truncate">
+                            ATARI RETRO HUB
+                          </span>
+                          <span className="rounded-full border border-white/20 bg-white/10 px-2 py-[1px] text-[10px] font-semibold tracking-[0.12em] text-[#dce7f3] shrink-0">
+                            {platformBadgeLabel}
+                          </span>
+                        </div>
+                      ) : (
+                        <span
+                          className={`font-pixel text-[10px] tracking-[0.14em] truncate ${
+                            isCharcoalShell ? 'text-[#e6a82e]' : 'text-[#47433c]'
+                          }`}
+                        >
+                          {game.title}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={toggleShellTheme}
                         aria-label={t.playerShellToggleTitle}
-                        title={t.playerShellToggleTitle}
+                        title={`${t.playerShellToggleTitle}: ${shellThemeLabel}`}
                         className={`flex h-7 items-center gap-1 rounded-md border px-2 text-[10px] font-bold transition-colors ${
-                          isCharcoalShell
-                            ? 'border-[#e6a82e]/60 bg-[#e6a82e]/15 text-[#f5c762]'
-                            : 'border-[#8c8679] bg-[#2a282e] text-[#f5ebd6]'
+                          isSlateShell
+                            ? 'border-white/20 bg-white/10 text-[#dce7f3]'
+                            : isCharcoalShell
+                              ? 'border-[#e6a82e]/60 bg-[#e6a82e]/15 text-[#f5c762]'
+                              : 'border-[#8c8679] bg-[#2a282e] text-[#f5ebd6]'
                         }`}
                       >
                         <Palette className="h-3 w-3" strokeWidth={1.75} />
@@ -677,12 +715,29 @@ export function PlayerPreviewModal({
                         aria-label={t.playerRestart}
                         title={t.playerRestart}
                         className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
-                          isCharcoalShell
-                            ? 'border-[#3a3027] bg-[#241e19] text-[#f5ebd6]'
-                            : 'border-[#777166] bg-[#2a282e] text-[#f5ebd6]'
+                          isSlateShell
+                            ? 'border-white/15 bg-white/10 text-[#dce7f3]'
+                            : isCharcoalShell
+                              ? 'border-[#3a3027] bg-[#241e19] text-[#f5ebd6]'
+                              : 'border-[#777166] bg-[#2a282e] text-[#f5ebd6]'
                         }`}
                       >
                         <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSettingsOpen(true)}
+                        aria-label={t.playerControls}
+                        title={t.playerControls}
+                        className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+                          isSlateShell
+                            ? 'border-white/15 bg-white/10 text-[#dce7f3]'
+                            : isCharcoalShell
+                              ? 'border-[#3a3027] bg-[#241e19] text-[#f5ebd6]'
+                              : 'border-[#777166] bg-[#2a282e] text-[#f5ebd6]'
+                        }`}
+                      >
+                        <Settings className="h-3 w-3" strokeWidth={1.75} />
                       </button>
                       <button
                         type="button"
@@ -694,7 +749,11 @@ export function PlayerPreviewModal({
                           }
                         }}
                         aria-label={fsActive ? t.playerExitFs : t.playerCloseAria}
-                        className="flex h-7 items-center gap-1 rounded-md bg-[#e54b27] px-2 text-[10px] font-bold text-[#fff8ea]"
+                        className={`flex h-7 items-center gap-1 rounded-md px-2 text-[10px] font-bold ${
+                          isSlateShell
+                            ? 'border border-white/15 bg-white/10 text-[#dce7f3]'
+                            : 'bg-[#e54b27] text-[#fff8ea]'
+                        }`}
                       >
                         {fsActive ? (
                           <Minimize2 className="h-3 w-3" strokeWidth={2} />
@@ -706,8 +765,104 @@ export function PlayerPreviewModal({
                   </div>
                 )}
 
+                {/* Night Blue (slate) Portrait Top Banner: platform name only + subtle corner controls */}
+                {showPortraitShell && isSlateShell && (
+                  <div
+                    className="col-span-2 row-start-1 relative flex flex-col items-center justify-center overflow-hidden px-4 select-none"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse 85% 90% at 50% 10%, rgba(96, 138, 184, 0.38) 0%, rgba(28, 43, 64, 0) 68%), linear-gradient(160deg, #1d2d42 0%, #273c56 52%, #314864 100%)',
+                    }}
+                  >
+                    {/* Subtle radial-masked 16px grid overlay */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
+                        backgroundSize: '16px 16px',
+                        maskImage: 'radial-gradient(ellipse 95% 95% at 50% 50%, #000 35%, transparent 100%)',
+                        WebkitMaskImage: 'radial-gradient(ellipse 95% 95% at 50% 50%, #000 35%, transparent 100%)',
+                      }}
+                    />
+                    {/* Bottom highlight seam */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px]"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, transparent 0%, rgba(197,211,226,0.45) 50%, transparent 100%)',
+                      }}
+                    />
+
+                    {/* Subtle top-left close button */}
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      aria-label={t.playerCloseAria}
+                      className="absolute top-2.5 left-3 z-20 flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/10 text-[#dce7f3] hover:bg-white/15 transition-colors"
+                    >
+                      <X className="h-3.5 w-3.5" strokeWidth={2} />
+                    </button>
+
+                    {/* Subtle top-right action buttons */}
+                    <div className="absolute top-2.5 right-3 z-20 flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={toggleShellTheme}
+                        aria-label={t.playerShellToggleTitle}
+                        title={`${t.playerShellToggleTitle}: ${shellThemeLabel}`}
+                        className="flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/10 text-[#dce7f3] hover:bg-white/15 transition-colors"
+                      >
+                        <Palette className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReloadKey((k) => k + 1)}
+                        aria-label={t.playerRestart}
+                        title={t.playerRestart}
+                        className="flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/10 text-[#dce7f3] hover:bg-white/15 transition-colors"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        aria-label={fsActive ? t.playerExitFs : t.playerEnterFs}
+                        title={fsActive ? t.playerExitFs : t.playerEnterFs}
+                        className="flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/10 text-[#dce7f3] hover:bg-white/15 transition-colors"
+                      >
+                        {fsActive ? (
+                          <Minimize2 className="h-3.5 w-3.5" strokeWidth={2} />
+                        ) : (
+                          <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} />
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Centered geometric emblem + platform wordmark + platform badge */}
+                    <div className="relative z-10 flex flex-col items-center gap-2 pt-3 text-center">
+                      <svg width="28" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true" className="opacity-95">
+                        <rect x="2" y="1" width="22" height="3" rx="1.5" fill="#e54b27" />
+                        <rect x="5" y="6.5" width="16" height="3" rx="1.5" fill="#e6a82e" />
+                        <rect x="8" y="12" width="10" height="3" rx="1.5" fill="#c5d3e2" />
+                      </svg>
+                      <span
+                        className="text-sm font-bold tracking-[0.22em] text-[#f1f5f9] leading-none whitespace-nowrap"
+                        style={{ textShadow: '0 1px 10px rgba(0,0,0,0.42)' }}
+                      >
+                        ATARI RETRO HUB
+                      </span>
+                      <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-[2px] text-[10px] font-semibold tracking-[0.14em] text-[#dce7f3] leading-snug">
+                        {platformBadgeLabel}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {/* Integrated single-row header for Portrait Game Boy (Option A) */}
-                {showPortraitShell && (
+                {showPortraitShell && !isSlateShell && (
                   <div className="col-span-2 row-start-1 flex items-center justify-between gap-2 pb-2 px-0.5 select-none">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <button
@@ -796,13 +951,15 @@ export function PlayerPreviewModal({
                       : showLandscapeShell
                         ? 'col-start-2 row-start-2 flex h-full w-full min-h-0 flex-col items-center justify-center rounded-[12px] p-2'
                         : showPortraitShell
-                          ? 'col-span-2 row-start-2 flex flex-col rounded-t-[12px] rounded-bl-[12px] rounded-br-[28px] p-2.5 pt-2'
+                          ? isSlateShell
+                            ? 'col-span-2 row-start-2 flex flex-col p-0 rounded-none'
+                            : 'col-span-2 row-start-2 flex flex-col rounded-t-[12px] rounded-bl-[12px] rounded-br-[28px] p-2.5 pt-2'
                           : 'flex flex-1 min-h-0 h-full w-full items-stretch'
                   }
                   style={handheldBezelStyle}
                 >
                   {/* Handheld top bezel status strip */}
-                  {useMobileHandheld && !showLandscapeShell && (
+                  {useMobileHandheld && !showLandscapeShell && !isSlateShell && (
                     <div className="mb-1.5 flex items-center justify-between px-1 select-none">
                       <div className="flex items-center gap-1.5">
                         <span
@@ -829,7 +986,9 @@ export function PlayerPreviewModal({
                         : showLandscapeShell
                           ? 'relative h-full max-h-full max-w-full overflow-hidden rounded-[6px] border-2 border-[#120e0b] bg-[#14110f]'
                           : showPortraitShell
-                            ? 'relative w-full overflow-hidden rounded-[6px] border-2 border-[#120e0b] bg-[#14110f]'
+                            ? isSlateShell
+                              ? 'relative w-full overflow-hidden rounded-none border-y border-black/40 bg-[#0b121c]'
+                              : 'relative w-full overflow-hidden rounded-[6px] border-2 border-[#120e0b] bg-[#14110f]'
                             : 'relative flex-1 h-full w-full overflow-hidden bg-[#14110f]'
                     }
                     style={
@@ -859,8 +1018,8 @@ export function PlayerPreviewModal({
                     />
                   </div>
 
-                  {/* Handheld bezel brand caption (portrait only) */}
-                  {showPortraitShell && (
+                  {/* Handheld bezel brand caption (portrait classic/charcoal only) */}
+                  {showPortraitShell && !isSlateShell && (
                     <div
                       aria-hidden="true"
                       className={`mt-1.5 text-center font-pixel text-[10px] tracking-[0.22em] select-none ${
@@ -941,7 +1100,70 @@ export function PlayerPreviewModal({
                 </div>
 
                 {/* Mobile Handheld Controls: LEFT = D-Pad, RIGHT = A/B, CENTER = Select/Start */}
-                {useMobileHandheld && (
+                {useMobileHandheld && showPortraitShell && isSlateShell && (
+                  <>
+                    {/* Row 3: Select / optional GBA L + optional GBA R / Start */}
+                    <div className="col-span-2 row-start-3 flex items-center justify-between px-4 pt-3 pb-1">
+                      <div className="flex items-center gap-2.5">
+                        <HandheldSlateMetaButton kind="select" onButtonChange={handleHandheldInput} />
+                        {game.system === 'gba' && (
+                          <HandheldShoulderButton
+                            side="L"
+                            theme="slate"
+                            onButtonChange={handleHandheldInput}
+                          />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        {game.system === 'gba' && (
+                          <HandheldShoulderButton
+                            side="R"
+                            theme="slate"
+                            onButtonChange={handleHandheldInput}
+                          />
+                        )}
+                        <HandheldSlateMetaButton kind="start" onButtonChange={handleHandheldInput} />
+                      </div>
+                    </div>
+
+                    {/* Row 4: Main circular D-Pad & Action pads */}
+                    <div className="col-start-1 row-start-4 flex items-center justify-center ps-2">
+                      <HandheldDPad
+                        theme="slate"
+                        onButtonChange={handleHandheldInput}
+                      />
+                    </div>
+
+                    <div className="col-start-2 row-start-4 flex items-center justify-center pe-2">
+                      <HandheldActionCluster
+                        system={game.system}
+                        theme="slate"
+                        onButtonChange={handleHandheldInput}
+                      />
+                    </div>
+
+                    {/* Row 5: Bottom-right circular Menu button */}
+                    <div className="col-span-2 row-start-5 flex justify-end px-4 pb-3.5 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setSettingsOpen(true)}
+                        aria-label={t.playerControls}
+                        title={t.playerControls}
+                        className="flex h-9 w-9 items-center justify-center rounded-full cursor-pointer transition-transform active:scale-95"
+                        style={{
+                          backgroundColor: '#b8c7d8',
+                          color: '#1c2a3b',
+                          border: '1px solid rgba(255,255,255,0.35)',
+                          boxShadow: '0 2px 5px rgba(9,17,29,0.3), inset 0 1px 0 rgba(255,255,255,0.5)',
+                        }}
+                      >
+                        <Menu className="h-4 w-4" strokeWidth={2} />
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {useMobileHandheld && !(showPortraitShell && isSlateShell) && (
                   <>
                     <div
                       className={

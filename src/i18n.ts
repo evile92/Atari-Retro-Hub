@@ -94,6 +94,7 @@ export interface Translations {
   playerTvFrameShow: string;
   playerShellClassic: string;
   playerShellCharcoal: string;
+  playerShellSlate: string;
   playerShellToggleTitle: string;
   playerControls: string;
   playerPausedBadge: string;
@@ -239,6 +240,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playerTvFrameShow: 'إظهار إطار التلفاز',
     playerShellClassic: 'غيم بوي كلاسيكي',
     playerShellCharcoal: 'فحمي برتقالي',
+    playerShellSlate: 'أزرق ليلي عصري',
     playerShellToggleTitle: 'تبديل لون إطار اليد',
     playerControls: 'التحكم',
     playerPausedBadge: 'متوقفة مؤقتاً',
@@ -386,6 +388,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playerTvFrameShow: 'Show TV Frame',
     playerShellClassic: 'Classic Game Boy',
     playerShellCharcoal: 'Charcoal & Gold',
+    playerShellSlate: 'Night Blue Modern',
     playerShellToggleTitle: 'Switch handheld shell theme',
     playerControls: 'Controls',
     playerPausedBadge: 'Paused',

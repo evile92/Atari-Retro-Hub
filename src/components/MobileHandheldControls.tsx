@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 
-export type HandheldShellTheme = 'classic' | 'charcoal';
+export type HandheldShellTheme = 'classic' | 'charcoal' | 'slate';
 
 export interface HandheldInputHandlers {
   onButtonChange: (key: number, pressed: boolean) => void;
@@ -64,16 +64,42 @@ export function HandheldDPad({
   const downArrowRef = useRef<HTMLSpanElement>(null);
   const leftArrowRef = useRef<HTMLSpanElement>(null);
   const rightArrowRef = useRef<HTMLSpanElement>(null);
+  const slateUpRef = useRef<HTMLDivElement>(null);
+  const slateDownRef = useRef<HTMLDivElement>(null);
+  const slateLeftRef = useRef<HTMLDivElement>(null);
+  const slateRightRef = useRef<HTMLDivElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const stateRef = useRef<DPadState>({ up: false, down: false, left: false, right: false });
   const isCharcoal = theme === 'charcoal';
+  const isSlate = theme === 'slate';
   const themeRef = useRef(theme);
   themeRef.current = theme;
 
   const callbackRef = useRef(onButtonChange);
   callbackRef.current = onButtonChange;
 
-  const syncDPadVisuals = (state: DPadState, charcoal: boolean) => {
+  const syncDPadVisuals = (state: DPadState, currentTheme: HandheldShellTheme) => {
+    if (currentTheme === 'slate') {
+      const slateEntries: Array<[HTMLDivElement | null, boolean]> = [
+        [slateUpRef.current, state.up],
+        [slateDownRef.current, state.down],
+        [slateLeftRef.current, state.left],
+        [slateRightRef.current, state.right],
+      ];
+      for (const [el, active] of slateEntries) {
+        if (!el) continue;
+        el.style.backgroundColor = active ? '#1a2433' : '#c5d3e2';
+        el.style.color = active ? '#f8fafc' : '#16202e';
+        el.style.transform = active ? 'scale(0.92)' : '';
+        el.style.boxShadow = active
+          ? 'inset 0 2px 5px rgba(0,0,0,0.55), 0 0 0 2px rgba(255,255,255,0.14)'
+          : '0 2px 6px rgba(9,17,29,0.32), inset 0 1px 0 rgba(255,255,255,0.55)';
+        el.style.borderColor = active ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.35)';
+      }
+      return;
+    }
+
+    const charcoal = currentTheme === 'charcoal';
     const activeGlow = charcoal ? 'rgba(230, 168, 46, 0.25)' : 'rgba(255, 255, 255, 0.16)';
     const activeArrow = charcoal ? '#f5c762' : '#f5ebd6';
     const idleArrow = charcoal ? 'rgba(230, 168, 46, 0.85)' : '#7a7882';
@@ -95,8 +121,8 @@ export function HandheldDPad({
   };
 
   useEffect(() => {
-    syncDPadVisuals(stateRef.current, isCharcoal);
-  }, [isCharcoal]);
+    syncDPadVisuals(stateRef.current, theme);
+  }, [theme]);
 
   const applyState = (next: DPadState) => {
     const prev = stateRef.current;
@@ -110,7 +136,7 @@ export function HandheldDPad({
     }
     if (changed) {
       stateRef.current = next;
-      syncDPadVisuals(next, themeRef.current === 'charcoal');
+      syncDPadVisuals(next, themeRef.current);
     }
   };
 
@@ -209,6 +235,102 @@ export function HandheldDPad({
     ? '0 4px 0 #090706, inset 0 1px 0 rgba(255,248,234,0.12)'
     : '0 4px 0 #111013, inset 0 1px 0 rgba(255,255,255,0.16)';
   const idleArrowColor = isCharcoal ? 'rgba(230, 168, 46, 0.85)' : '#7a7882';
+
+  if (isSlate) {
+    const wellSize = landscape ? 'w-[146px] h-[146px]' : 'w-[138px] h-[138px]';
+    const btnSize = landscape ? 'w-[42px] h-[42px]' : 'w-[40px] h-[40px]';
+    const slateBtnBaseStyle = {
+      backgroundColor: '#c5d3e2',
+      color: '#16202e',
+      boxShadow: '0 2px 6px rgba(9,17,29,0.32), inset 0 1px 0 rgba(255,255,255,0.55)',
+      border: '1px solid rgba(255,255,255,0.35)',
+    };
+
+    return (
+      <div
+        role="group"
+        aria-label="D-Pad"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onLostPointerCapture={handlePointerEnd}
+        onContextMenu={(e) => e.preventDefault()}
+        style={NO_CALLOUT_STYLE}
+        className="p-3 -m-3 shrink-0 select-none cursor-pointer touch-none"
+      >
+        <div
+          ref={crossRef}
+          className={`relative ${wellSize} rounded-full pointer-events-none select-none`}
+          style={{
+            background:
+              'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.11), rgba(255,255,255,0.05) 70%)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            boxShadow: 'inset 0 1px 6px rgba(10,18,30,0.22)',
+          }}
+        >
+          {/* Diagonal subtle accent dots */}
+          <span
+            className="absolute top-[25px] left-[25px] h-[7px] w-[7px] rounded-full"
+            style={{ backgroundColor: 'rgba(226, 236, 246, 0.24)' }}
+            aria-hidden="true"
+          />
+          <span
+            className="absolute top-[25px] right-[25px] h-[7px] w-[7px] rounded-full"
+            style={{ backgroundColor: 'rgba(226, 236, 246, 0.24)' }}
+            aria-hidden="true"
+          />
+          <span
+            className="absolute bottom-[25px] left-[25px] h-[7px] w-[7px] rounded-full"
+            style={{ backgroundColor: 'rgba(226, 236, 246, 0.24)' }}
+            aria-hidden="true"
+          />
+          <span
+            className="absolute bottom-[25px] right-[25px] h-[7px] w-[7px] rounded-full"
+            style={{ backgroundColor: 'rgba(226, 236, 246, 0.24)' }}
+            aria-hidden="true"
+          />
+
+          <div
+            ref={slateUpRef}
+            className={`absolute top-[6px] left-1/2 -translate-x-1/2 ${btnSize} rounded-full flex items-center justify-center transition-colors duration-75`}
+            style={slateBtnBaseStyle}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 10L8 6L12 10" />
+            </svg>
+          </div>
+          <div
+            ref={slateLeftRef}
+            className={`absolute left-[6px] top-1/2 -translate-y-1/2 ${btnSize} rounded-full flex items-center justify-center transition-colors duration-75`}
+            style={slateBtnBaseStyle}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10 4L6 8L10 12" />
+            </svg>
+          </div>
+          <div
+            ref={slateRightRef}
+            className={`absolute right-[6px] top-1/2 -translate-y-1/2 ${btnSize} rounded-full flex items-center justify-center transition-colors duration-75`}
+            style={slateBtnBaseStyle}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 4L10 8L6 12" />
+            </svg>
+          </div>
+          <div
+            ref={slateDownRef}
+            className={`absolute bottom-[6px] left-1/2 -translate-x-1/2 ${btnSize} rounded-full flex items-center justify-center transition-colors duration-75`}
+            style={slateBtnBaseStyle}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 6L8 10L12 6" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -319,7 +441,7 @@ export function HandheldDPad({
 
 interface TactileButtonProps extends HandheldInputHandlers {
   inputKey: number;
-  label: string;
+  label: ReactNode;
   subLabel?: string;
   className: string;
   style?: React.CSSProperties;
@@ -356,11 +478,21 @@ function TactileButton({
     btn.setAttribute('aria-pressed', String(down));
     btn.style.transform = down ? 'translateY(2px) scale(0.96)' : '';
     btn.style.boxShadow = (down ? pressedStyleRef.current?.boxShadow : styleRef.current?.boxShadow) ?? '';
+    if (pressedStyleRef.current?.backgroundColor !== undefined) {
+      btn.style.backgroundColor = String(
+        down ? pressedStyleRef.current.backgroundColor : styleRef.current?.backgroundColor ?? ''
+      );
+    }
+    if (pressedStyleRef.current?.color !== undefined) {
+      btn.style.color = String(
+        down ? pressedStyleRef.current.color : styleRef.current?.color ?? ''
+      );
+    }
   };
 
   useEffect(() => {
     syncVisual(pressedRef.current);
-  }, [style?.boxShadow, pressedStyle?.boxShadow]);
+  }, [style?.boxShadow, pressedStyle?.boxShadow, style?.backgroundColor, pressedStyle?.backgroundColor, style?.color, pressedStyle?.color]);
 
   const setDown = (down: boolean) => {
     if (pressedRef.current === down) return;
@@ -444,7 +576,31 @@ export function HandheldShoulderButton({
   onButtonChange,
 }: HandheldShoulderButtonProps) {
   const isCharcoal = theme === 'charcoal';
+  const isSlate = theme === 'slate';
   const inputKey = side === 'L' ? ACTION_KEYS.l : ACTION_KEYS.r;
+
+  if (isSlate) {
+    return (
+      <TactileButton
+        inputKey={inputKey}
+        label={side}
+        ariaLabel={`Shoulder ${side}`}
+        onButtonChange={onButtonChange}
+        className="h-7 px-3.5 text-xs rounded-full font-bold tracking-wider flex items-center justify-center"
+        style={{
+          backgroundColor: '#b8c7d8',
+          color: '#1c2a3b',
+          border: '1px solid rgba(255,255,255,0.35)',
+          boxShadow: '0 2px 5px rgba(9,17,29,0.3), inset 0 1px 0 rgba(255,255,255,0.5)',
+        }}
+        pressedStyle={{
+          backgroundColor: '#1a2433',
+          color: '#f8fafc',
+          boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.5)',
+        }}
+      />
+    );
+  }
 
   return (
     <TactileButton
@@ -496,8 +652,9 @@ export function HandheldActionCluster({
   callbackRef.current = onButtonChange;
 
   const isCharcoal = theme === 'charcoal';
-  const isCharcoalRef = useRef(isCharcoal);
-  isCharcoalRef.current = isCharcoal;
+  const isSlate = theme === 'slate';
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
   const labelColor = isCharcoal ? 'text-[#e6a82e]' : 'text-[#3b3760]';
 
   const roundStyle = isCharcoal
@@ -514,7 +671,33 @@ export function HandheldActionCluster({
     ? { boxShadow: '0 1px 0 #8f260e, inset 0 2px 4px rgba(0,0,0,0.28)' }
     : { boxShadow: '0 1px 0 #4a0a1c, inset 0 2px 4px rgba(0,0,0,0.32)' };
 
-  const syncClusterVisuals = (state: { b: boolean; a: boolean }, charcoal: boolean) => {
+  const syncClusterVisuals = (state: { b: boolean; a: boolean }, currentTheme: HandheldShellTheme) => {
+    const bEl = bRef.current;
+    const aEl = aRef.current;
+
+    if (currentTheme === 'slate') {
+      if (bEl) {
+        bEl.style.backgroundColor = state.b ? '#0d141f' : '#1a2433';
+        bEl.style.color = state.b ? '#ffffff' : '#f1f5f9';
+        bEl.style.borderColor = state.b ? 'rgba(197,211,226,0.45)' : 'rgba(255,255,255,0.18)';
+        bEl.style.boxShadow = state.b
+          ? 'inset 0 2px 6px rgba(0,0,0,0.72), 0 0 0 2px rgba(197,211,226,0.35)'
+          : '0 2px 7px rgba(9,17,29,0.42), inset 0 1px 0 rgba(255,255,255,0.14)';
+        bEl.style.transform = state.b ? 'scale(0.92)' : '';
+      }
+      if (aEl) {
+        aEl.style.backgroundColor = state.a ? '#1a2433' : '#c5d3e2';
+        aEl.style.color = state.a ? '#f8fafc' : '#16202e';
+        aEl.style.borderColor = state.a ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.4)';
+        aEl.style.boxShadow = state.a
+          ? 'inset 0 2px 6px rgba(0,0,0,0.55), 0 0 0 2px rgba(197,211,226,0.25)'
+          : '0 2px 7px rgba(9,17,29,0.34), inset 0 1px 0 rgba(255,255,255,0.6)';
+        aEl.style.transform = state.a ? 'scale(0.92)' : '';
+      }
+      return;
+    }
+
+    const charcoal = currentTheme === 'charcoal';
     const idleShadow = charcoal
       ? '0 4px 0 #8f260e, inset 0 2px 2px rgba(255,248,234,0.3)'
       : '0 4px 0 #4a0a1c, inset 0 2px 2px rgba(255,255,255,0.32)';
@@ -522,21 +705,25 @@ export function HandheldActionCluster({
       ? '0 1px 0 #8f260e, inset 0 2px 4px rgba(0,0,0,0.28)'
       : '0 1px 0 #4a0a1c, inset 0 2px 4px rgba(0,0,0,0.32)';
 
-    const bEl = bRef.current;
     if (bEl) {
+      bEl.style.backgroundColor = '';
+      bEl.style.color = '';
+      bEl.style.borderColor = '';
       bEl.style.transform = state.b ? 'translateY(2px) scale(0.95)' : '';
       bEl.style.boxShadow = state.b ? activeShadow : idleShadow;
     }
-    const aEl = aRef.current;
     if (aEl) {
+      aEl.style.backgroundColor = '';
+      aEl.style.color = '';
+      aEl.style.borderColor = '';
       aEl.style.transform = state.a ? 'translateY(2px) scale(0.95)' : '';
       aEl.style.boxShadow = state.a ? activeShadow : idleShadow;
     }
   };
 
   useEffect(() => {
-    syncClusterVisuals(stateRef.current, isCharcoal);
-  }, [isCharcoal]);
+    syncClusterVisuals(stateRef.current, theme);
+  }, [theme]);
 
   const applyClusterState = (nextB: boolean, nextA: boolean) => {
     const prev = stateRef.current;
@@ -553,7 +740,7 @@ export function HandheldActionCluster({
     if (changed) {
       const next = { b: nextB, a: nextA };
       stateRef.current = next;
-      syncClusterVisuals(next, isCharcoalRef.current);
+      syncClusterVisuals(next, themeRef.current);
     }
   };
 
@@ -596,6 +783,41 @@ export function HandheldActionCluster({
   }, []);
 
   if (system === 'atari2600') {
+    if (isSlate) {
+      const wellSize = landscape ? 'w-[146px] h-[146px]' : 'w-[138px] h-[138px]';
+      return (
+        <div
+          className={`${wellSize} rounded-full flex items-center justify-center shrink-0`}
+          style={{
+            background:
+              'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.11), rgba(255,255,255,0.05) 70%)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            boxShadow: 'inset 0 1px 6px rgba(10,18,30,0.22)',
+          }}
+        >
+          <TactileButton
+            inputKey={ACTION_KEYS.b}
+            label="FIRE"
+            ariaLabel="Fire Button"
+            onButtonChange={onButtonChange}
+            className="w-[72px] h-[72px] rounded-full text-sm font-extrabold tracking-wider flex items-center justify-center"
+            style={{
+              backgroundColor: '#1a2433',
+              color: '#f1f5f9',
+              border: '1px solid rgba(255,255,255,0.18)',
+              boxShadow: '0 2px 7px rgba(9,17,29,0.42), inset 0 1px 0 rgba(255,255,255,0.14)',
+            }}
+            pressedStyle={{
+              backgroundColor: '#0d141f',
+              color: '#ffffff',
+              boxShadow:
+                'inset 0 2px 6px rgba(0,0,0,0.72), 0 0 0 2px rgba(197,211,226,0.35)',
+            }}
+          />
+        </div>
+      );
+    }
+
     const fireSize = landscape ? 'w-[84px] h-[84px] text-sm' : 'w-[78px] h-[78px] text-sm';
     return (
       <div className="flex items-center justify-center p-2 -m-2">
@@ -650,6 +872,73 @@ export function HandheldActionCluster({
     }
     evaluatePointers();
   };
+
+  if (isSlate) {
+    const wellSize = landscape ? 'w-[146px] h-[146px]' : 'w-[138px] h-[138px]';
+    const circleSize = landscape ? 'w-[56px] h-[56px]' : 'w-[52px] h-[52px]';
+    return (
+      <div
+        role="group"
+        aria-label="Action Buttons"
+        onPointerDown={handleClusterDown}
+        onPointerMove={handleClusterMove}
+        onPointerUp={handleClusterEnd}
+        onPointerCancel={handleClusterEnd}
+        onLostPointerCapture={handleClusterEnd}
+        onContextMenu={(e) => e.preventDefault()}
+        style={NO_CALLOUT_STYLE}
+        className="p-3 -m-3 shrink-0 select-none cursor-pointer touch-none"
+      >
+        <div
+          className={`relative ${wellSize} rounded-full flex items-center justify-center gap-3 pointer-events-none select-none`}
+          style={{
+            background:
+              'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.11), rgba(255,255,255,0.05) 70%)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            boxShadow: 'inset 0 1px 6px rgba(10,18,30,0.22)',
+          }}
+        >
+          {/* Top / bottom subtle accent dots */}
+          <span
+            className="absolute top-[14px] left-1/2 -translate-x-1/2 h-[7px] w-[7px] rounded-full"
+            style={{ backgroundColor: 'rgba(226, 236, 246, 0.24)' }}
+            aria-hidden="true"
+          />
+          <span
+            className="absolute bottom-[14px] left-1/2 -translate-x-1/2 h-[7px] w-[7px] rounded-full"
+            style={{ backgroundColor: 'rgba(226, 236, 246, 0.24)' }}
+            aria-hidden="true"
+          />
+          <div
+            ref={bRef}
+            aria-label="Button B"
+            className={`${circleSize} rounded-full font-bold text-base flex items-center justify-center transition-colors duration-75`}
+            style={{
+              backgroundColor: '#1a2433',
+              color: '#f1f5f9',
+              border: '1px solid rgba(255,255,255,0.18)',
+              boxShadow: '0 2px 7px rgba(9,17,29,0.42), inset 0 1px 0 rgba(255,255,255,0.14)',
+            }}
+          >
+            B
+          </div>
+          <div
+            ref={aRef}
+            aria-label="Button A"
+            className={`${circleSize} rounded-full font-bold text-base flex items-center justify-center transition-colors duration-75`}
+            style={{
+              backgroundColor: '#c5d3e2',
+              color: '#16202e',
+              border: '1px solid rgba(255,255,255,0.4)',
+              boxShadow: '0 2px 7px rgba(9,17,29,0.34), inset 0 1px 0 rgba(255,255,255,0.6)',
+            }}
+          >
+            A
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const btnSize = landscape ? 'w-[66px] h-[66px] text-lg' : 'w-[60px] h-[60px] text-base';
 
@@ -711,6 +1000,44 @@ export function HandheldActionCluster({
   );
 }
 
+interface HandheldSlateMetaButtonProps extends HandheldInputHandlers {
+  kind: 'select' | 'start';
+}
+
+export function HandheldSlateMetaButton({ kind, onButtonChange }: HandheldSlateMetaButtonProps) {
+  const isSelect = kind === 'select';
+  return (
+    <TactileButton
+      inputKey={isSelect ? META_KEYS.select : META_KEYS.start}
+      label={
+        isSelect ? (
+          <svg width="11" height="11" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="7" height="7" rx="1.2" />
+          </svg>
+        ) : (
+          <svg width="11" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" className="ml-[1px]">
+            <path d="M2 1.2L8.8 5L2 8.8V1.2Z" />
+          </svg>
+        )
+      }
+      ariaLabel={isSelect ? 'Select' : 'Start'}
+      onButtonChange={onButtonChange}
+      className="h-9 w-9 rounded-full flex items-center justify-center"
+      style={{
+        backgroundColor: '#b8c7d8',
+        color: '#1c2a3b',
+        border: '1px solid rgba(255,255,255,0.35)',
+        boxShadow: '0 2px 5px rgba(9,17,29,0.3), inset 0 1px 0 rgba(255,255,255,0.5)',
+      }}
+      pressedStyle={{
+        backgroundColor: '#1a2433',
+        color: '#f8fafc',
+        boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.55)',
+      }}
+    />
+  );
+}
+
 interface HandheldMetaButtonsProps extends HandheldInputHandlers {
   theme: HandheldShellTheme;
   tilted?: boolean;
@@ -724,7 +1051,17 @@ export function HandheldMetaButtons({
   onButtonChange,
 }: HandheldMetaButtonsProps) {
   const isCharcoal = theme === 'charcoal';
+  const isSlate = theme === 'slate';
   const labelColor = isCharcoal ? 'text-[#e6a82e]' : 'text-[#3b3760]';
+
+  if (isSlate) {
+    return (
+      <div className="flex items-center justify-center gap-6 select-none">
+        <HandheldSlateMetaButton kind="select" onButtonChange={onButtonChange} />
+        <HandheldSlateMetaButton kind="start" onButtonChange={onButtonChange} />
+      </div>
+    );
+  }
 
   const pillClass = `${
     landscape ? 'w-14 h-4' : 'w-12 h-4'
